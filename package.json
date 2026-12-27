@@ -1,0 +1,13 @@
+{
+  "name": "proto-taskies",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Taskies 3D Dress Studio and Windows 11 AI companion workspace by BhAI",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/engine.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

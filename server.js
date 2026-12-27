@@ -30,7 +30,11 @@ loadEnvFile(path.join(__dirname, '.env'));
 
 const PORT = Number(process.env.PORT || 4173);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const IDEAS_FILE = path.join(__dirname, 'data', 'ideas.json');
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.NOW_REGION);
+const IDEAS_FILE = IS_VERCEL
+  ? '/tmp/taskies-ideas.json'
+  : path.join(__dirname, 'data', 'ideas.json');
+let memoryIdeas = [];
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -43,10 +47,10 @@ const MIME_TYPES = {
 
 function readIdeas() {
   try {
-    if (!fs.existsSync(IDEAS_FILE)) return [];
+    if (!fs.existsSync(IDEAS_FILE)) return memoryIdeas;
     return JSON.parse(fs.readFileSync(IDEAS_FILE, 'utf8'));
   } catch {
-    return [];
+    return memoryIdeas;
   }
 }
 
@@ -59,7 +63,13 @@ function saveIdeaRecord({ title, tags }) {
     saved_at: new Date().toISOString(),
   };
   const updated = [entry, ...ideas].slice(0, 20);
-  fs.writeFileSync(IDEAS_FILE, JSON.stringify(updated, null, 2));
+  memoryIdeas = updated;
+  try {
+    fs.mkdirSync(path.dirname(IDEAS_FILE), { recursive: true });
+    fs.writeFileSync(IDEAS_FILE, JSON.stringify(updated, null, 2));
+  } catch {
+    // Keep memory fallback when filesystem is read-only
+  }
   return { saved: entry, total_ideas: updated.length, recent: updated.slice(0, 4) };
 }
 
@@ -196,8 +206,12 @@ function executeTool(toolName, args) {
 async function handleAgentRun(req, res) {
   let body;
   try {
-    const raw = await readBody(req);
-    body = raw ? JSON.parse(raw) : {};
+    if (req.body !== undefined && req.body !== null) {
+      body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body;
+    } else {
+      const raw = await readBody(req);
+      body = raw ? JSON.parse(raw) : {};
+    }
   } catch {
     return sendJson(res, 400, { error: 'Invalid JSON request body' });
   }
@@ -279,27 +293,28 @@ function serveStatic(reqPath, res) {
   fs.createReadStream(resolved).pipe(res);
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const routePath = url.searchParams.get('__route') || url.pathname;
 
-  if (req.method === 'POST' && url.pathname === '/agent/run') {
+  if (req.method === 'POST' && routePath === '/agent/run') {
     await handleAgentRun(req, res);
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/restaurants') {
+  if (req.method === 'GET' && routePath === '/api/restaurants') {
     const dish = url.searchParams.get('dish') || 'chicken biryani';
     const comparison = rankFoodDeals({ dish_query: dish, min_rating: 4.0 });
     sendJson(res, 200, { restaurants: loadRestaurants(), comparison });
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/ideas') {
+  if (req.method === 'GET' && routePath === '/api/ideas') {
     sendJson(res, 200, { ideas: readIdeas() });
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/health') {
+  if (req.method === 'GET' && routePath === '/api/health') {
     sendJson(res, 200, {
       status: 'ok',
       gemini_configured: Boolean(process.env.GEMINI_API_KEY),
@@ -309,12 +324,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET') {
-    serveStatic(url.pathname, res);
+    serveStatic(routePath, res);
     return;
   }
 
   sendJson(res, 405, { error: 'Method not allowed' });
-});
+}
+
+const server = http.createServer(handleRequest);
 
 if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => {
@@ -322,4 +339,6 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server, executeTool };
+module.exports = handleRequest;
+module.exports.server = server;
+module.exports.executeTool = executeTool;

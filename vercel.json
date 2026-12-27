@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "data/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/3d", "destination": "/index.html" },
+    { "source": "/3d.html", "destination": "/index.html" },
+    { "source": "/taskies", "destination": "/taskies.html" },
+    { "source": "/preview", "destination": "/taskies.html" },
+    { "source": "/landing", "destination": "/taskies.html" },
+    { "source": "/agent/run", "destination": "/api/index.js?__route=/agent/run" },
+    { "source": "/api/restaurants", "destination": "/api/index.js?__route=/api/restaurants" },
+    { "source": "/api/ideas", "destination": "/api/index.js?__route=/api/ideas" },
+    { "source": "/api/health", "destination": "/api/index.js?__route=/api/health" }
+  ]
+}
