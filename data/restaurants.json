@@ -1,0 +1,104 @@
+[
+  {
+    "id": "rest-biryani-pot",
+    "name": "Brookfield Biryani Pot",
+    "area": "Brookfield",
+    "rating": 4.4,
+    "is_open": true,
+    "eta_mins": 26,
+    "packaging_fee": 12,
+    "platforms": {
+      "swiggy": { "delivery_fee": 15, "platform_fee": 6, "promo": { "code": "SWIGGY40", "pct": 0.2, "max_cap": 40 } },
+      "zomato": { "delivery_fee": 25, "platform_fee": 8, "promo": { "code": "ZOMATO25", "pct": 0.15, "max_cap": 25 } }
+    },
+    "menu": [
+      { "item": "Hyderabadi Chicken Biryani", "tags": ["chicken", "biryani", "non-veg"], "price": 210 },
+      { "item": "Subz Dum Biryani", "tags": ["veg", "biryani", "paneer"], "price": 185 }
+    ]
+  },
+  {
+    "id": "rest-nawab-express",
+    "name": "Nawab Express Kitchen",
+    "area": "AECS Layout",
+    "rating": 4.1,
+    "is_open": true,
+    "eta_mins": 32,
+    "packaging_fee": 35,
+    "platforms": {
+      "swiggy": { "delivery_fee": 59, "platform_fee": 8, "promo": { "code": "NONE", "pct": 0, "max_cap": 0 } },
+      "zomato": { "delivery_fee": 49, "platform_fee": 10, "promo": { "code": "TRYNEW", "pct": 0.1, "max_cap": 15 } }
+    },
+    "menu": [
+      { "item": "Chicken Dum Biryani", "tags": ["chicken", "biryani", "non-veg"], "price": 189 },
+      { "item": "Veg Paneer Biryani", "tags": ["veg", "biryani", "paneer"], "price": 169 }
+    ]
+  },
+  {
+    "id": "rest-midnight-spice",
+    "name": "Midnight Spice Bowl",
+    "area": "Kundalahalli",
+    "rating": 3.4,
+    "is_open": true,
+    "eta_mins": 22,
+    "packaging_fee": 10,
+    "platforms": {
+      "swiggy": { "delivery_fee": 15, "platform_fee": 6, "promo": { "code": "FLAT20", "pct": 0.1, "max_cap": 20 } },
+      "zomato": { "delivery_fee": 15, "platform_fee": 6, "promo": { "code": "ZOM20", "pct": 0.1, "max_cap": 20 } }
+    },
+    "menu": [
+      { "item": "Spicy Chicken Biryani", "tags": ["chicken", "biryani", "non-veg"], "price": 175 },
+      { "item": "Veg Millet Bowl", "tags": ["veg", "bowl", "healthy"], "price": 160 }
+    ]
+  },
+  {
+    "id": "rest-royal-tandoor",
+    "name": "Royal Tandoor House",
+    "area": "ITPL Main Rd",
+    "rating": 4.6,
+    "is_open": false,
+    "eta_mins": 28,
+    "packaging_fee": 10,
+    "platforms": {
+      "swiggy": { "delivery_fee": 10, "platform_fee": 6, "promo": { "code": "SAVE50", "pct": 0.25, "max_cap": 50 } },
+      "zomato": { "delivery_fee": 12, "platform_fee": 6, "promo": { "code": "SAVE50", "pct": 0.25, "max_cap": 50 } }
+    },
+    "menu": [
+      { "item": "Lucknowi Chicken Biryani", "tags": ["chicken", "biryani", "non-veg"], "price": 180 },
+      { "item": "Paneer Tikka Bowl", "tags": ["veg", "bowl", "paneer"], "price": 170 }
+    ]
+  },
+  {
+    "id": "rest-bowl-lab",
+    "name": "Green Spoon Bowls",
+    "area": "Brookfield",
+    "rating": 4.5,
+    "is_open": true,
+    "eta_mins": 24,
+    "packaging_fee": 12,
+    "platforms": {
+      "swiggy": { "delivery_fee": 22, "platform_fee": 6, "promo": { "code": "BOWL20", "pct": 0.1, "max_cap": 20 } },
+      "zomato": { "delivery_fee": 10, "platform_fee": 6, "promo": { "code": "ZOMGOLDFREE", "pct": 0.2, "max_cap": 45 } }
+    },
+    "menu": [
+      { "item": "Smoked Paneer Rice Bowl", "tags": ["veg", "bowl", "paneer", "healthy"], "price": 200 },
+      { "item": "Peri Peri Chicken Bowl", "tags": ["chicken", "bowl", "non-veg"], "price": 225 }
+    ]
+  },
+  {
+    "id": "rest-marathahalli-dosa",
+    "name": "Filter & Ghee Tiffins",
+    "area": "Marathahalli",
+    "rating": 4.3,
+    "is_open": true,
+    "eta_mins": 19,
+    "packaging_fee": 8,
+    "platforms": {
+      "swiggy": { "delivery_fee": 14, "platform_fee": 5, "promo": { "code": "TIFFIN25", "pct": 0.15, "max_cap": 25 } },
+      "zomato": { "delivery_fee": 18, "platform_fee": 6, "promo": { "code": "DOSA15", "pct": 0.1, "max_cap": 15 } }
+    },
+    "menu": [
+      { "item": "Ghee Podi Masala Dosa", "tags": ["veg", "dosa", "south indian"], "price": 120 },
+      { "item": "Idli Vada Combo", "tags": ["veg", "idli", "south indian"], "price": 95 }
+    ]
+  }
+]

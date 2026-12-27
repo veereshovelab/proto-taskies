@@ -1,75 +1,320 @@
-const http = require('node:http');
-const { URL } = require('node:url');
-const { compareFood, bookAppointment } = require('./src/dealEngine');
-const { parseIntent } = require('./src/fallback_nlu');
+'use strict';
 
-const PORT = Number(process.env.PORT || 3000);
-const MAX_PROMPT = 1000;
-const WINDOW_MS = 60_000;
-const RATE_LIMIT = 20;
-const buckets = new Map();
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { loadRestaurants, rankFoodDeals } = require('./src/dealEngine');
+const { routeIntentWithFallback } = require('./src/agentRouter');
 
-function validIntent(value) {
-  if (!value || typeof value !== 'object' || !['order_food', 'book_appointment', 'unknown'].includes(value.intent) || !value.slots || typeof value.slots !== 'object') return false;
-  if (value.intent === 'order_food') return typeof value.slots.vegOnly === 'boolean' && typeof value.slots.fastest === 'boolean' && typeof value.slots.minRating === 'number';
-  if (value.intent === 'book_appointment') return (value.slots.date == null || typeof value.slots.date === 'string') && (value.slots.time == null || typeof value.slots.time === 'string');
-  return true;
+// Load .env variables without external dependencies
+function loadEnvFile(envPath) {
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && !(key in process.env)) {
+      process.env[key] = val;
+    }
+  }
 }
-async function gemini(prompt) {
-  if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 6000);
+
+loadEnvFile(path.join(__dirname, '.env'));
+
+const PORT = Number(process.env.PORT || 4173);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const IDEAS_FILE = path.join(__dirname, 'data', 'ideas.json');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+function readIdeas() {
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
-      method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: `Extract intent only. Return JSON with intent (order_food|book_appointment|unknown) and slots. order_food slots: vegOnly boolean, fastest boolean, minRating number. book_appointment slots: date and time. Prompt: ${prompt}` }] }], generationConfig: { responseMimeType: 'application/json' } }),
+    if (!fs.existsSync(IDEAS_FILE)) return [];
+    return JSON.parse(fs.readFileSync(IDEAS_FILE, 'utf8'));
+  } catch {
+    return [];
+  }
+}
+
+function saveIdeaRecord({ title, tags }) {
+  const ideas = readIdeas();
+  const entry = {
+    id: `idea-${Date.now()}`,
+    title,
+    tags,
+    saved_at: new Date().toISOString(),
+  };
+  const updated = [entry, ...ideas].slice(0, 20);
+  fs.writeFileSync(IDEAS_FILE, JSON.stringify(updated, null, 2));
+  return { saved: entry, total_ideas: updated.length, recent: updated.slice(0, 4) };
+}
+
+function sendJson(res, statusCode, data) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 64 * 1024) {
+        reject(new Error('payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
     });
-    if (!response.ok) throw new Error(`Gemini HTTP ${response.status}`);
-    const payload = await response.json(); const parsed = JSON.parse(payload.candidates?.[0]?.content?.parts?.[0]?.text || '');
-    if (!validIntent(parsed)) throw new Error('Gemini returned malformed intent');
-    return parsed;
-  } finally { clearTimeout(timer); }
-}
-async function secondary(prompt) {
-  if (!process.env.SECONDARY_LLM_KEY) throw new Error('Secondary LLM is not configured');
-  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 6000);
-  try {
-    const response = await fetch(`${process.env.SECONDARY_LLM_URL}/chat/completions`, { method: 'POST', signal: controller.signal, headers: { authorization: `Bearer ${process.env.SECONDARY_LLM_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.SECONDARY_LLM_MODEL, messages: [{ role: 'user', content: `Extract intent JSON only (order_food|book_appointment|unknown) with slots. ${prompt}` }], response_format: { type: 'json_object' } }) });
-    if (!response.ok) throw new Error(`Secondary LLM HTTP ${response.status}`);
-    const payload = await response.json(); const parsed = JSON.parse(payload.choices?.[0]?.message?.content || '');
-    if (!validIntent(parsed)) throw new Error('Secondary LLM returned malformed intent');
-    return parsed;
-  } finally { clearTimeout(timer); }
-}
-function send(res, code, body) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': process.env.FRONTEND_ORIGIN || 'null', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' }); res.end(JSON.stringify(body)); }
-function rateLimited(ip) { const now = Date.now(); const prior = buckets.get(ip) || []; const recent = prior.filter((time) => now - time < WINDOW_MS); recent.push(now); buckets.set(ip, recent); return recent.length > RATE_LIMIT; }
-function makeServer() {
-  return http.createServer(async (req, res) => {
-    const origin = process.env.FRONTEND_ORIGIN;
-    if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': origin || 'null', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' }); return res.end(); }
-    if (req.method !== 'POST' || new URL(req.url, 'http://localhost').pathname !== '/agent/run') return send(res, 404, { error: 'Not found' });
-    if (origin && req.headers.origin && req.headers.origin !== origin) return send(res, 403, { error: 'Origin not allowed' });
-    if (rateLimited(req.socket.remoteAddress || 'unknown')) return send(res, 429, { error: 'Too many requests' });
-    let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 10_000) return send(res, 413, { error: 'Request too large' }); }
-    let body; try { body = JSON.parse(raw); } catch { return send(res, 400, { error: 'Invalid JSON' }); }
-    if (typeof body.prompt !== 'string' || body.prompt.trim().length === 0 || body.prompt.length > MAX_PROMPT) return send(res, 400, { error: `Prompt must be 1-${MAX_PROMPT} characters` });
-    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'access-control-allow-origin': origin || 'null' });
-    const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    emit('thinking', { message: 'Understanding your request...' });
-    let intent; let tier;
-    if (!body.simulatePrimaryOutage) { try { intent = await gemini(body.prompt); tier = 'primary'; } catch {} }
-    if (!intent) { try { intent = await secondary(body.prompt); tier = 'secondary'; } catch {} }
-    if (!intent) { intent = parseIntent(body.prompt); tier = 'parser'; }
-    emit('tool_selected', { tool: intent.intent, tier });
-    let result;
-    try {
-      if (intent.intent === 'order_food') result = compareFood(intent.slots);
-      else if (intent.intent === 'book_appointment') result = bookAppointment(intent.slots);
-      else result = { message: intent.response || 'I can compare food or book an appointment.' };
-    } catch (error) { result = { error: error.message }; }
-    emit('tool_result', { result, tier }); emit('final_response', { message: result.error || (intent.intent === 'book_appointment' ? result.booked ? 'Appointment booked.' : `That slot is taken. Next free slot: ${result.suggestion || 'none today'}.` : intent.intent === 'order_food' ? `${result.length} demo options found.` : result.message), tier });
-    res.end();
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
   });
 }
-if (require.main === module) makeServer().listen(PORT, () => process.stdout.write(`Agent API listening on ${PORT}\n`));
-module.exports = { makeServer, validIntent };
+
+function writeSse(res, event, data) {
+  res.write(`event: ${event}\n`);
+  res.write(`data: ${JSON.stringify(data)}\n\n`);
+}
+
+function executeTool(toolName, args) {
+  if (toolName === 'order_food') {
+    const ranked = rankFoodDeals(args);
+    const w = ranked.winner;
+    return {
+      tool: 'order_food',
+      result: ranked,
+      reply: w
+        ? `Best deal is ${w.item} from ${w.restaurant} on ${w.best_platform.toUpperCase()} at ₹${w.true_total} total (saves ₹${w.savings_vs_other_app} vs ${w.best_platform === 'swiggy' ? 'Zomato' : 'Swiggy'}, after ${w.promo_code !== 'NONE' ? w.promo_code : 'fees'} & 5% GST).`
+        : `No open restaurant matched "${args.dish_query}" within your rating and budget filters. ${ranked.rejected.length} option(s) were rejected by backend guardrails.`,
+      character: 'hope',
+    };
+  }
+
+  if (toolName === 'book_appointment') {
+    const confirmationCode = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
+    return {
+      tool: 'book_appointment',
+      result: {
+        status: 'slot_reserved',
+        confirmation_code: confirmationCode,
+        venue: args.venue,
+        time_slot: args.time_slot,
+        party_size: args.party_size,
+        category: args.category,
+        policy: 'free reschedule until 1h prior',
+      },
+      reply: `Reserved ${args.category === 'table_booking' ? `table for ${args.party_size}` : 'appointment slot'} at ${args.venue} for ${args.time_slot} (ref ${confirmationCode}).`,
+      character: 'hope',
+    };
+  }
+
+  if (toolName === 'voice_call') {
+    const sessionToken = `ephem_${Math.random().toString(36).slice(2, 10)}`;
+    return {
+      tool: 'voice_call',
+      result: {
+        ephemeral_session: sessionToken,
+        companion: args.companion,
+        language: args.language,
+        signup_required: false,
+        echo_cancellation: true,
+        transport: 'WebRTC / WebSocket fallback',
+      },
+      reply: `Started zero-signup ${args.language} voice session (${sessionToken}) with ${args.companion === 'hope' ? 'Hope' : 'Josh'} — echo cancellation active.`,
+      character: args.companion,
+    };
+  }
+
+  if (toolName === 'desktop_control') {
+    return {
+      tool: 'desktop_control',
+      result: {
+        executed: true,
+        action: args.action,
+        target: args.target,
+        mode: 'allowlisted_os_action',
+      },
+      reply: `Executed ${args.action.replace('_', ' ')} on ${args.target} using allowlisted desktop controls.`,
+      character: 'josh',
+    };
+  }
+
+  if (toolName === 'spotify_action') {
+    const track = args.query || 'Lo-Fi Focus Beats';
+    return {
+      tool: 'spotify_action',
+      result: {
+        player: 'spotify_desktop',
+        action: args.action,
+        track,
+        state: args.action === 'pause' ? 'paused' : 'playing',
+      },
+      reply: args.action === 'pause'
+        ? 'Paused Spotify playback.'
+        : `Now ${args.action === 'next' ? 'playing next track' : 'playing'} "${track}" on Spotify.`,
+      character: 'hope',
+    };
+  }
+
+  if (toolName === 'general_chat') {
+    return {
+      tool: 'general_chat',
+      result: {
+        topic: args.topic || 'general',
+        answer: args.answer,
+        mode: 'direct_ai_qa',
+      },
+      reply: args.answer,
+      character: 'josh',
+    };
+  }
+
+  const saved = saveIdeaRecord(args);
+  return {
+    tool: 'save_idea',
+    result: saved,
+    reply: `Saved "${saved.saved.title}" to your local-first Idea Board (${saved.total_ideas} total notes).`,
+    character: 'josh',
+  };
+}
+
+async function handleAgentRun(req, res) {
+  let body;
+  try {
+    const raw = await readBody(req);
+    body = raw ? JSON.parse(raw) : {};
+  } catch {
+    return sendJson(res, 400, { error: 'Invalid JSON request body' });
+  }
+
+  const query = typeof body.query === 'string' ? body.query.trim() : '';
+  if (!query) {
+    return sendJson(res, 400, { error: 'Query is required' });
+  }
+
+  const simulateFailure = Boolean(body.simulate_primary_failure);
+  const requestStart = Date.now();
+
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+  });
+
+  writeSse(res, 'thinking', {
+    step: 'intent_routing',
+    message: 'Classifying request against strict tool schemas...',
+    elapsed_ms: Date.now() - requestStart,
+  });
+
+  const route = await routeIntentWithFallback(query, { simulateFailure });
+
+  if (route.fallback_triggered) {
+    writeSse(res, 'fallback_triggered', {
+      from_provider: route.primary_provider,
+      to_provider: route.provider,
+      reason: route.fallback_reason,
+      recovery_ms: route.nlu_latency_ms,
+    });
+  }
+
+  writeSse(res, 'tool_selected', {
+    tool: route.tool,
+    args: route.args,
+    provider_used: route.provider,
+    nlu_latency_ms: route.nlu_latency_ms,
+  });
+
+  const engineStart = Date.now();
+  const execution = executeTool(route.tool, route.args);
+  const engineLatencyMs = Date.now() - engineStart;
+
+  writeSse(res, 'tool_result', {
+    tool: execution.tool,
+    engine_latency_ms: engineLatencyMs,
+    data: execution.result,
+  });
+
+  writeSse(res, 'final_response', {
+    character: execution.character,
+    reply: execution.reply,
+    provider_used: route.provider,
+    fallback_triggered: route.fallback_triggered,
+    total_latency_ms: Date.now() - requestStart,
+  });
+
+  res.end();
+}
+
+function serveStatic(reqPath, res) {
+  const safePath = reqPath === '/' ? '/index.html' : reqPath;
+  const resolved = path.normalize(path.join(PUBLIC_DIR, safePath));
+  if (!resolved.startsWith(PUBLIC_DIR) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+    return;
+  }
+  const ext = path.extname(resolved);
+  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  fs.createReadStream(resolved).pipe(res);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+
+  if (req.method === 'POST' && url.pathname === '/agent/run') {
+    await handleAgentRun(req, res);
+    return;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/restaurants') {
+    const dish = url.searchParams.get('dish') || 'chicken biryani';
+    const comparison = rankFoodDeals({ dish_query: dish, min_rating: 4.0 });
+    sendJson(res, 200, { restaurants: loadRestaurants(), comparison });
+    return;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/ideas') {
+    sendJson(res, 200, { ideas: readIdeas() });
+    return;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/health') {
+    sendJson(res, 200, {
+      status: 'ok',
+      gemini_configured: Boolean(process.env.GEMINI_API_KEY),
+      restaurants_count: loadRestaurants().length,
+    });
+    return;
+  }
+
+  if (req.method === 'GET') {
+    serveStatic(url.pathname, res);
+    return;
+  }
+
+  sendJson(res, 405, { error: 'Method not allowed' });
+});
+
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Taskies concept server running at http://127.0.0.1:${PORT}`);
+  });
+}
+
+module.exports = { server, executeTool };

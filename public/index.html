@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taskies — Tiny AI companions for your laptop</title>
+  <meta name="description" content="Meet Josh and Hope on Windows: tiny AI companions that compare Swiggy and Zomato prices, book tables, talk by voice, and help with everyday laptop tasks.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Opening "A product by BhAI" Pop-up Animation -->
+  <div class="bhai-intro" id="bhai-intro" aria-hidden="true">
+    <div class="bhai-intro-card" id="bhai-intro-card">
+      <svg class="bhai-intro-logo" width="76" height="50" viewBox="0 0 36 24" fill="none">
+        <path class="bhai-draw-path" d="M 11 2 C 5 2 2 7 2 13 C 2 18.5 6 22 10.5 22 C 13.5 22 15.5 18 18 12 C 20.5 6 22 2 25 2 M 25 2 C 31 2 34 7 34 13 C 34 18.5 30 22 25.5 22 C 22.5 22 20.5 18 18 12 C 15.5 6 14 2 11 2 H 25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="bhai-intro-text" id="bhai-intro-text">A product by BhAI</p>
+      <span class="bhai-intro-sub" id="bhai-intro-sub">Presenting Taskies</span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand-left" href="https://www.bhai.tech/" target="_blank" rel="noreferrer" aria-label="BhAI homepage">
+      <svg class="brand-mark" width="36" height="24" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+        <path d="M 11 2 C 5 2 2 7 2 13 C 2 18.5 6 22 10.5 22 C 13.5 22 15.5 18 18 12 C 20.5 6 22 2 25 2 M 25 2 C 31 2 34 7 34 13 C 34 18.5 30 22 25.5 22 C 22.5 22 20.5 18 18 12 C 15.5 6 14 2 11 2 H 25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="mono-caption">A product by BhAI</span>
+    </a>
+
+    <div class="topbar-center">
+      <a class="wordmark" href="#top">Taskies</a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="#workbench">Try Live</a>
+        <a href="#architecture">How It Works</a>
+        <a href="#capabilities">What It Does</a>
+        <a href="https://taskies.tech/games" target="_blank" rel="noreferrer">Games</a>
+      </nav>
+    </div>
+
+    <button class="mono-caption topbar-right topbar-pill" type="button" id="top-voice-jump">AI desktop companions</button>
+  </header>
+
+  <main id="main">
+    <section class="hero-screen" id="top">
+      <div class="hero-center">
+        <span class="hero-eyebrow hero-anim">FOR WINDOWS &middot; V1.0 &middot; NO SIGN-UP NEEDED</span>
+        <h1 class="hero-title hero-anim">
+          Two tiny AI companions<br>
+          that live on your <span class="hero-gradient-word">taskbar.</span>
+        </h1>
+        <p class="hero-sub hero-anim">
+          Meet <button class="inline-companion name-josh" type="button" id="inline-josh">Josh</button> &amp; <button class="inline-companion name-hope" type="button" id="inline-hope">Hope</button>. They roll around while you work, compare Swiggy &amp; Zomato prices, book tables, and chat by voice.
+        </p>
+
+        <div class="hero-actions hero-anim">
+          <a class="btn btn--primary" href="#workbench">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>Try them live</span>
+          </a>
+          <a class="btn btn--secondary" href="https://github.com/ministryoftruthbhaidotcom/lilagents-app/releases/latest/download/Taskies.zip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"></path>
+            </svg>
+            <span>Download the app</span>
+          </a>
+          <a class="btn btn--secondary" href="https://taskies.tech/games" target="_blank" rel="noreferrer">
+            <span>Play games</span>
+          </a>
+        </div>
+
+        <p class="hero-note hero-anim">Click Josh, Hope, or any icon on the taskbar below to see how they save you time and money.</p>
+        <div class="hero-meta-links hero-anim">
+          <a href="mailto:growth@taskies.tech">growth@taskies.tech</a>
+          <span>&middot;</span>
+          <a href="https://www.linkedin.com/company/taskiestech/" target="_blank" rel="noreferrer">LinkedIn</a>
+        </div>
+      </div>
+
+      <div class="taskbar-wrap">
+        <div class="taskbar-stage" id="taskbar-stage">
+          <div class="pet pet--hope" id="pet-hope" role="button" tabindex="0" aria-label="Hope companion on taskbar">
+            <div class="pet-bubble" id="bubble-hope">
+              <span class="pet-bubble-text" id="bubble-hope-text">Want the cheapest biryani across Swiggy &amp; Zomato, or a table at 7:30 PM?</span>
+              <span class="pet-bubble-cta">Click to try now</span>
+            </div>
+            <svg class="pet-svg" width="96" height="114" viewBox="0 0 96 114" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="hope-wheel-grad" cx="45%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#354870"/>
+                  <stop offset="70%" stop-color="#1A2338"/>
+                  <stop offset="100%" stop-color="#0B0F1A"/>
+                </radialGradient>
+                <linearGradient id="hope-jacket" x1="36" y1="36" x2="62" y2="70" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4A83FF"/>
+                  <stop offset="100%" stop-color="#2152D4"/>
+                </linearGradient>
+                <linearGradient id="hope-vest" x1="30" y1="36" x2="54" y2="70" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF6EA"/>
+                  <stop offset="100%" stop-color="#E7D4BC"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="48" cy="112" rx="18" ry="2.2" fill="rgba(17,19,24,0.18)"/>
+              <path d="M40 66L44 88H53L51 66H40Z" fill="#25314B"/>
+              <g class="pet-wheel">
+                <circle cx="48" cy="92" r="20" fill="url(#hope-wheel-grad)"/>
+                <circle cx="48" cy="92" r="14" stroke="#456EC7" stroke-width="2.5" fill="#141C2E"/>
+                <circle cx="48" cy="92" r="7.5" fill="#25324D"/>
+                <circle cx="48" cy="92" r="3.8" fill="#B8C4DA"/>
+              </g>
+              <rect x="33" y="37" width="22" height="32" rx="10" fill="url(#hope-vest)"/>
+              <path d="M37 39L52 63" stroke="#EE9446" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M46 39C54 41 61 48 61 57C61 59.5 57.5 60.5 55.5 58L49 49L46 39Z" fill="url(#hope-jacket)"/>
+              <circle cx="58.5" cy="59.5" r="3.4" fill="#F9CEB4"/>
+              <path d="M36 22C36 14 42 9.5 50 10.5C55 11.2 58 14.5 58 19C54 16 45 16 41 20C39 22 39 27 42 29C38 28.5 36 26 36 22Z" fill="#221B29"/>
+              <circle cx="49" cy="22" r="8.8" fill="#FCD7C0"/>
+              <path d="M37 18C38 11.5 45 9 52 10.5C56 11.5 58 14.5 58 17.5C53 15 44 15.5 39 20Z" fill="#221B29"/>
+              <rect x="48" y="18" width="10" height="5" rx="2.2" fill="#12141B"/>
+              <line x1="42" y1="20" x2="48" y2="20" stroke="#12141B" stroke-width="1.6"/>
+              <line x1="51" y1="19.6" x2="55" y2="19.6" stroke="#6E82A8" stroke-width="0.9" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="pet pet--josh" id="pet-josh" role="button" tabindex="0" aria-label="Josh companion on taskbar">
+            <div class="pet-bubble" id="bubble-josh">
+              <span class="pet-bubble-text" id="bubble-josh-text">Click me to test backup mode—I keep working smoothly even if the main AI is busy.</span>
+              <span class="pet-bubble-cta">Click to test backup mode</span>
+            </div>
+            <svg class="pet-svg" width="98" height="132" viewBox="0 0 98 132" fill="none" aria-hidden="true">
+              <defs>
+                <radialGradient id="josh-wheel-grad" cx="45%" cy="40%" r="60%">
+                  <stop offset="0%" stop-color="#354870"/>
+                  <stop offset="70%" stop-color="#192236"/>
+                  <stop offset="100%" stop-color="#0A0E18"/>
+                </radialGradient>
+                <linearGradient id="josh-jacket" x1="36" y1="40" x2="62" y2="82" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#272A35"/>
+                  <stop offset="100%" stop-color="#12141A"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="49" cy="130" rx="20" ry="2.4" fill="rgba(17,19,24,0.2)"/>
+              <path d="M41 78L45 104H54L52 78H41Z" fill="#1C202B"/>
+              <g class="pet-wheel">
+                <circle cx="49" cy="109" r="21" fill="url(#josh-wheel-grad)"/>
+                <circle cx="49" cy="109" r="14.5" stroke="#456EC7" stroke-width="2.6" fill="#131B2C"/>
+                <circle cx="49" cy="109" r="8" fill="#25324D"/>
+                <circle cx="49" cy="109" r="4" fill="#B8C4DA"/>
+              </g>
+              <path d="M36 45C36 40.5 39.5 37 44 37H54C58.5 37 62 40.5 62 45V80H36V45Z" fill="url(#josh-jacket)"/>
+              <path d="M43 37H55L53 42H44L43 37Z" fill="#D9485C"/>
+              <path d="M51 44C58 47 64 55 64 64C64 66.5 60 67.5 58 65L52 54L51 44Z" fill="#1F222C"/>
+              <circle cx="61.5" cy="66" r="3.6" fill="#F6CBB2"/>
+              <rect x="44" y="31" width="7" height="7" rx="3" fill="#F2BE9F"/>
+              <circle cx="50" cy="24" r="9.2" fill="#F8CEB6"/>
+              <circle cx="43" cy="16" r="5.8" fill="#EE5A7E"/>
+              <circle cx="49" cy="13.5" r="6.5" fill="#F46C8E"/>
+              <circle cx="55.5" cy="15.5" r="5" fill="#E84E73"/>
+              <circle cx="40" cy="21" r="4.6" fill="#E44C71"/>
+              <circle cx="54.5" cy="23.5" r="1.3" fill="#1D202A"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="taskbar-bar win11-bar">
+          <!-- Left: Windows 11 Weather / Patliputra Widget -->
+          <button class="win11-widget" type="button" id="win11-widget-btn" title="Made in Patliputra · Click to view local deals">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="4.5" fill="#FDB813"/>
+              <path d="M7.5 18.5H16.5C18.43 18.5 20 16.93 20 15C20 13.17 18.59 11.67 16.8 11.52C16.24 9.48 14.37 8 12.15 8C9.49 8 7.35 10.14 7.35 12.8C7.35 12.97 7.36 13.14 7.38 13.3C5.98 13.64 4.95 14.9 4.95 16.4C4.95 18.08 6.32 18.5 7.5 18.5Z" fill="#FFFFFF" stroke="#D2DAE6" stroke-width="1"/>
+            </svg>
+            <span class="win11-widget-text">
+              <strong>24&deg;C</strong>
+              <small>Patliputra</small>
+            </span>
+          </button>
+
+          <!-- Center: Windows 11 Start, Search & Magnifying App Dock -->
+          <div class="win11-dock" id="win11-dock" role="toolbar" aria-label="Windows 11 Taskbar">
+            <button class="win11-icon win11-start" type="button" id="win11-start-btn" aria-expanded="false" aria-controls="win11-start-menu" title="Start">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="win11-blue" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#4CC2FF"/>
+                    <stop offset="100%" stop-color="#0067C0"/>
+                  </linearGradient>
+                </defs>
+                <rect x="3" y="3" width="8.4" height="8.4" rx="1.4" fill="url(#win11-blue)"/>
+                <rect x="12.6" y="3" width="8.4" height="8.4" rx="1.4" fill="url(#win11-blue)"/>
+                <rect x="3" y="12.6" width="8.4" height="8.4" rx="1.4" fill="url(#win11-blue)"/>
+                <rect x="12.6" y="12.6" width="8.4" height="8.4" rx="1.4" fill="url(#win11-blue)"/>
+              </svg>
+              <span class="app-tip">Start</span>
+            </button>
+
+            <form class="win11-search" id="win11-search-form" role="search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5"></path>
+              </svg>
+              <input class="win11-search-input" id="win11-search-input" type="search" placeholder="Ask Josh or Hope..." autocomplete="off" aria-label="Ask Josh or Hope from taskbar">
+            </form>
+
+            <button class="win11-icon is-running" type="button" id="win11-taskies-btn" data-quick-prompt="Compare Swiggy and Zomato for chicken biryani under 300" title="Taskies Companion">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9" cy="12" r="5" fill="#1F9D6B"/>
+                <circle cx="15" cy="12" r="5" fill="#E67E35" fill-opacity="0.9"/>
+              </svg>
+              <span class="app-tip">Taskies Live</span>
+            </button>
+
+            <button class="win11-icon" type="button" data-quick-prompt="Compare Swiggy and Zomato for chicken biryani under 300" title="Swiggy & Zomato">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" fill="#FFF0E3"/>
+                <path d="M8 9.5h8l-.8 7.5H8.8L8 9.5z" fill="#F27E23"/>
+                <path d="M10 9.5a2 2 0 1 1 4 0" stroke="#D95D00" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <span class="app-tip">Swiggy &amp; Zomato</span>
+            </button>
+
+            <button class="win11-icon" type="button" data-quick-prompt="Book a table for 2 at Brookfield Kitchen at 7:30 PM" title="Table Bookings">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="17" rx="4" fill="#EAF2FF"/>
+                <path d="M3 9h18" stroke="#2563EB" stroke-width="2"/>
+                <circle cx="9" cy="14" r="1.4" fill="#2563EB"/>
+                <circle cx="15" cy="14" r="1.4" fill="#2563EB"/>
+              </svg>
+              <span class="app-tip">Bookings</span>
+            </button>
+
+            <button class="win11-icon" type="button" data-quick-prompt="Start a live voice call with Hope in Hindi" title="Live Voice Call">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" fill="#FDECEF"/>
+                <rect x="9.5" y="6.5" width="5" height="7.5" rx="2.5" fill="#E1466B"/>
+                <path d="M7.5 12a4.5 4.5 0 0 0 9 0M12 16.5v2" stroke="#E1466B" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <span class="app-tip">Voice Call</span>
+            </button>
+
+            <button class="win11-icon" type="button" data-quick-prompt="Play lo-fi focus beats on Spotify" title="Spotify Controls">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="#1DB954"/>
+                <path d="M7.5 10c3-1 6.5-.8 9.2.6M8.3 13c2.4-.7 5.2-.5 7.4.5M9 15.6c1.8-.4 3.8-.3 5.5.4" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <span class="app-tip">Spotify</span>
+            </button>
+
+            <a class="win11-icon" href="https://taskies.tech/games" target="_blank" rel="noreferrer" title="Taskies Games">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="#E8F3FF"/>
+                <path d="M7 13.5l2-3.5h6l2 3.5a2 2 0 0 1-1.7 3H8.7A2 2 0 0 1 7 13.5z" fill="#2B72E6"/>
+              </svg>
+              <span class="app-tip">Games (72)</span>
+            </a>
+          </div>
+
+          <!-- Right: Authentic Windows 11 System Tray & Live Clock -->
+          <button class="win11-tray" type="button" id="win11-tray-btn" aria-expanded="false" aria-controls="win11-quick-settings" title="System Tray & Quick Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.2a5 5 0 0 1 6 0"/>
+              <circle cx="12" cy="19.2" r="1" fill="currentColor"/>
+            </svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7"/>
+            </svg>
+            <svg width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="2" y="7" width="17" height="10" rx="2"/>
+              <rect x="4.5" y="9.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"/>
+              <path d="M21 10.5v3"/>
+            </svg>
+            <span class="win11-clock">
+              <strong id="win11-time">1:59 AM</strong>
+              <small id="win11-date">27-12-2026</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Windows 11 Start Menu Flyout -->
+        <div class="win11-flyout win11-start-menu" id="win11-start-menu" hidden>
+          <div class="flyout-head">
+            <strong>Pinned Taskies Actions</strong>
+            <span class="mono-caption">Windows 11</span>
+          </div>
+          <div class="start-grid">
+            <button class="start-tile" type="button" data-quick-prompt="Compare Swiggy and Zomato for chicken biryani under 300">
+              <strong>Swiggy vs Zomato</strong>
+              <small>Lowest checkout total</small>
+            </button>
+            <button class="start-tile" type="button" data-quick-prompt="Book a table for 2 at Brookfield Kitchen at 7:30 PM">
+              <strong>Book a Table</strong>
+              <small>Reserve 7:30 PM slot</small>
+            </button>
+            <button class="start-tile" type="button" data-quick-prompt="Start a live voice call with Hope in Hindi">
+              <strong>Live Voice Call</strong>
+              <small>Talk with Hope</small>
+            </button>
+            <button class="start-tile" type="button" data-quick-prompt="Maximize Chrome and turn on night light">
+              <strong>Laptop Controls</strong>
+              <small>Windows &amp; display</small>
+            </button>
+          </div>
+          <div class="flyout-foot">
+            <span class="mono-caption">Made in Patliputra &middot; Taskies v1.0.43</span>
+            <a href="https://github.com/ministryoftruthbhaidotcom/lilagents-app/releases/latest/download/Taskies.zip">Download .zip</a>
+          </div>
+        </div>
+
+        <!-- Windows 11 Live Search Flyout -->
+        <div class="win11-flyout win11-search-flyout" id="win11-search-flyout" hidden>
+          <div class="flyout-head">
+            <strong>Search &amp; Ask Taskies</strong>
+            <span class="mono-caption">Press Enter to run</span>
+          </div>
+          <div class="search-suggestions" id="search-suggestions"></div>
+          <div class="search-flyout-answer" id="search-flyout-answer" hidden>
+            <div class="reply-header">
+              <span class="companion-badge" id="search-answer-badge">hope &middot; verified</span>
+              <a class="mono-caption" href="#workbench" id="search-view-full">View details</a>
+            </div>
+            <p class="reply-text" id="search-answer-text"></p>
+          </div>
+        </div>
+
+        <!-- Windows 11 Quick Settings Flyout -->
+        <div class="win11-flyout win11-quick-settings" id="win11-quick-settings" hidden>
+          <div class="flyout-head">
+            <strong>Taskies Quick Settings</strong>
+            <span class="pill-status pill-status--win">Ready</span>
+          </div>
+          <div class="qs-toggles">
+            <button class="qs-btn is-on" type="button" id="qs-pets-toggle">
+              <strong>Companions Rolling</strong>
+              <small id="qs-pets-state">Active on taskbar</small>
+            </button>
+            <button class="qs-btn" type="button" id="qs-backup-toggle">
+              <strong>Backup AI Mode</strong>
+              <small id="qs-backup-state">Automatic if busy</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal-section" id="workbench">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-tag">01 / Live Playground</span>
+            <h2 class="section-title">Ask Josh or Hope anything</h2>
+          </div>
+          <p class="section-lead">Ask any question, compare Swiggy &amp; Zomato, or book a table. Watch your companion jump up, write the answer, and hop back to the taskbar.</p>
+        </div>
+
+        <div class="playground-card" data-slot="workbench" data-kind="product">
+          <form class="prompt-form" id="agent-form">
+            <label class="prompt-label" for="agent-query">Ask anything or tap an example</label>
+            <div class="prompt-row">
+              <input class="prompt-input" id="agent-query" name="query" type="text" value="Compare Swiggy and Zomato for chicken biryani under 300" autocomplete="off" required>
+              <button class="btn btn--primary" id="run-btn" type="submit">Ask Taskies</button>
+            </div>
+            <div class="chips" role="group" aria-label="Sample prompts">
+              <button class="chip" type="button" data-prompt="Compare Swiggy and Zomato for chicken biryani under 300">Cheapest biryani</button>
+              <button class="chip" type="button" data-prompt="Find cheapest veg bowl under 250">Veg bowl deal</button>
+              <button class="chip" type="button" data-prompt="Book a table for 2 at Brookfield Kitchen at 7:30 PM">Book table at 7:30</button>
+              <button class="chip" type="button" data-prompt="Start a live voice call with Hope in Hindi">Voice call</button>
+              <button class="chip" type="button" data-prompt="Play lo-fi focus beats on Spotify">Play Spotify</button>
+              <button class="chip" type="button" data-prompt="Explain how black holes work in 2 simple sentences">Ask a general question</button>
+            </div>
+            <div class="playground-controls">
+              <label class="outage-toggle" for="simulate-outage">
+                <input id="simulate-outage" type="checkbox">
+                <span>Test backup mode (if main AI is busy)</span>
+              </label>
+              <button class="chip chip--mini" type="button" id="toggle-tech-view" aria-expanded="false">Tech details</button>
+            </div>
+          </form>
+
+          <!-- Clean Center Stage: Agent jumps here, writes with hands, and hops back -->
+          <div class="agent-stage" id="agent-stage">
+            <div class="stage-actor" id="stage-actor" aria-hidden="true" hidden>
+              <!-- Stage Josh with articulated hands -->
+              <svg class="stage-svg" id="stage-josh" width="112" height="142" viewBox="0 0 112 142" fill="none" hidden>
+                <ellipse cx="54" cy="137" rx="22" ry="3" fill="rgba(17,19,24,0.14)"/>
+                <circle cx="54" cy="116" r="20" fill="#182033"/>
+                <circle cx="54" cy="116" r="13.5" stroke="#456EC7" stroke-width="2.5" fill="#131B2C"/>
+                <circle cx="54" cy="116" r="4" fill="#B8C4DA"/>
+                <path d="M46 84L49 110H59L57 84H46Z" fill="#1C202B"/>
+                <path d="M40 50C40 45.5 43.5 42 48 42H60C64.5 42 68 45.5 68 50V86H40V50Z" fill="#1B1E28"/>
+                <path d="M48 42H60L58 47H49L48 42Z" fill="#D9485C"/>
+                <!-- Back arm -->
+                <g class="stage-hand-back">
+                  <path d="M62 50C72 52 80 57 85 63" stroke="#1F222C" stroke-width="8" stroke-linecap="round"/>
+                  <circle cx="86" cy="64" r="4.2" fill="#F6CBB2"/>
+                </g>
+                <!-- Head & pink hair -->
+                <rect x="49" y="35" width="7" height="7" rx="3" fill="#F2BE9F"/>
+                <circle cx="55" cy="28" r="9.5" fill="#F8CEB6"/>
+                <circle cx="48" cy="20" r="5.8" fill="#EE5A7E"/>
+                <circle cx="54" cy="17.5" r="6.5" fill="#F46C8E"/>
+                <circle cx="60.5" cy="19.5" r="5" fill="#E84E73"/>
+                <circle cx="45" cy="25" r="4.5" fill="#E44C71"/>
+                <circle cx="59.5" cy="27.5" r="1.4" fill="#1D202A"/>
+                <!-- Front writing arm + stylus -->
+                <g class="stage-hand-front">
+                  <path d="M56 54C68 57 78 62 88 68" stroke="#282C38" stroke-width="8.5" stroke-linecap="round"/>
+                  <circle cx="89" cy="69" r="4.4" fill="#F8CEB6"/>
+                  <path d="M89 69L103 61" stroke="#0067C0" stroke-width="2.8" stroke-linecap="round"/>
+                  <circle cx="104" cy="60.5" r="2.2" fill="#4CC2FF"/>
+                </g>
+              </svg>
+
+              <!-- Stage Hope with articulated hands -->
+              <svg class="stage-svg" id="stage-hope" width="112" height="126" viewBox="0 0 112 126" fill="none" hidden>
+                <ellipse cx="54" cy="121" rx="20" ry="2.8" fill="rgba(17,19,24,0.14)"/>
+                <circle cx="54" cy="100" r="19" fill="#182033"/>
+                <circle cx="54" cy="100" r="13" stroke="#456EC7" stroke-width="2.4" fill="#141C2E"/>
+                <circle cx="54" cy="100" r="3.8" fill="#B8C4DA"/>
+                <path d="M46 72L49 95H58L56 72H46Z" fill="#25314B"/>
+                <rect x="38" y="42" width="24" height="33" rx="10" fill="#F7EAD8"/>
+                <path d="M42 44L56 68" stroke="#EE9446" stroke-width="3.2" stroke-linecap="round"/>
+                <!-- Back arm -->
+                <g class="stage-hand-back">
+                  <path d="M58 46C69 49 78 54 84 60" stroke="#2F6DF6" stroke-width="8" stroke-linecap="round"/>
+                  <circle cx="85" cy="61" r="4" fill="#F9CEB4"/>
+                </g>
+                <!-- Head & sunglasses -->
+                <path d="M41 26C41 18 47 13.5 55 14.5C60 15.2 63 18.5 63 23C59 20 50 20 46 24C44 26 44 31 47 33C43 32.5 41 30 41 26Z" fill="#221B29"/>
+                <circle cx="54" cy="26" r="9" fill="#FCD7C0"/>
+                <path d="M42 22C43 15.5 50 13 57 14.5C61 15.5 63 18.5 63 21.5C58 19 49 19.5 44 24Z" fill="#221B29"/>
+                <rect x="53" y="22" width="10" height="5" rx="2.2" fill="#12141B"/>
+                <line x1="47" y1="24" x2="53" y2="24" stroke="#12141B" stroke-width="1.6"/>
+                <!-- Front writing arm + stylus -->
+                <g class="stage-hand-front">
+                  <path d="M54 48C66 52 77 58 87 64" stroke="#3B79FF" stroke-width="8.5" stroke-linecap="round"/>
+                  <circle cx="88" cy="65" r="4.2" fill="#FCD7C0"/>
+                  <path d="M88 65L102 57" stroke="#E67E35" stroke-width="2.8" stroke-linecap="round"/>
+                  <circle cx="103" cy="56.5" r="2.2" fill="#FDB813"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="stage-sheet">
+              <div class="reply-header">
+                <div class="stage-badges">
+                  <span class="companion-badge" id="companion-badge">taskies &middot; ready</span>
+                  <span class="trace-badge" id="trace-provider">AI Ready</span>
+                </div>
+                <span class="mono-caption" id="companion-state">ready to help</span>
+              </div>
+
+              <p class="stage-answer" id="companion-reply" role="status" aria-live="polite">
+                Ask anything above—Josh or Hope will jump up from the taskbar, write your answer, and hop right back down.
+              </p>
+
+              <div class="visual-result-card" id="visual-result-card" hidden></div>
+            </div>
+          </div>
+
+          <!-- Hidden unless "Tech details" is clicked -->
+          <div class="tech-drawer" id="tech-drawer" hidden>
+            <div class="trace-bar">
+              <div class="trace-bar-left">
+                <span class="mono-caption" id="trace-latency">0 ms</span>
+              </div>
+              <button class="chip chip--mini" type="button" id="toggle-raw-json" aria-expanded="false">Show JSON</button>
+            </div>
+
+            <div class="pipeline-pills" id="pipeline-pills" aria-label="Live progress steps">
+              <span class="pipe-pill" data-stage="thinking">1. Understood</span>
+              <span class="pipe-pill" data-stage="fallback_triggered">2. Backup</span>
+              <span class="pipe-pill" data-stage="tool_selected">3. Picked tool</span>
+              <span class="pipe-pill" data-stage="tool_result">4. Verified</span>
+              <span class="pipe-pill" data-stage="final_response">5. Answered</span>
+            </div>
+
+            <ul class="trace-events" id="trace-events" aria-label="Step-by-step progress">
+              <li><span class="trace-key">Ready</span><span>Submit a prompt to inspect SSE steps</span></li>
+            </ul>
+
+            <pre class="trace-json" id="trace-json" hidden>{
+  "status": "idle",
+  "endpoint": "POST /agent/run"
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story-track" id="architecture" aria-label="How Taskies pulls back through five checks">
+      <div class="story-scroll-area" id="story-scroll-area">
+        <div class="story-screen" id="story-screen">
+        <div class="story-hud">
+          <div class="story-lede-wrap">
+            <span class="section-tag">02 / Why It Works Every Time</span>
+            <p class="story-lede" id="story-lede">Ask once in plain English. Scroll to pull back through all five checks before Josh or Hope replies.</p>
+          </div>
+          <div class="story-scroll-cue" id="story-scroll-cue" aria-hidden="true">
+            <span>scroll</span>
+            <span class="story-scroll-line"></span>
+          </div>
+        </div>
+
+        <div class="story-stage" id="story-stage">
+          <canvas class="story-canvas" id="story-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+          <canvas class="track-canvas" id="track-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="story-captions" id="story-captions">
+          <article class="story-caption" data-start="0.04" data-end="0.24">
+            <p class="story-cap-copy">Type or speak once in everyday language. No hidden prompts, no settings maze.</p>
+            <div class="caption-clip">
+              <h2 class="story-cap-title">The <em>Prompt</em></h2>
+            </div>
+          </article>
+
+          <article class="story-caption" data-start="0.24" data-end="0.44">
+            <p class="story-cap-copy">If the primary model waits more than three seconds, a backup route steps in right away.</p>
+            <div class="caption-clip">
+              <h2 class="story-cap-title">Auto <em>Backup</em></h2>
+            </div>
+          </article>
+
+          <article class="story-caption" data-start="0.44" data-end="0.64">
+            <p class="story-cap-copy">AI never guesses rupees. Packaging, delivery, GST, and promo codes are computed to the rupee.</p>
+            <div class="caption-clip">
+              <h2 class="story-cap-title">Exact <em>Math</em></h2>
+            </div>
+          </article>
+
+          <article class="story-caption" data-start="0.64" data-end="0.84">
+            <p class="story-cap-copy">Pull back further and both apps sit side by side—closed kitchens and low ratings filtered out.</p>
+            <div class="caption-clip">
+              <h2 class="story-cap-title">Zero <em>Traps</em></h2>
+            </div>
+          </article>
+
+          <article class="story-caption" data-start="0.84" data-end="1.05" data-hold="true">
+            <p class="story-cap-copy">Five checks behind every reply, sitting quietly beside your Windows 11 clock.</p>
+            <div class="caption-clip">
+              <h2 class="story-cap-title">Taskies <span class="gradient-word">by BhAI</span></h2>
+            </div>
+          </article>
+        </div>
+      </div>
+      </div>
+
+      <div class="story-after" id="story-after">
+        <div class="story-clouds" aria-hidden="true">
+          <svg class="story-cloud story-cloud--back" id="story-cloud-back" viewBox="0 0 1440 280" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="cloudGradBack" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f2fbf7" stop-opacity="0.96"/>
+                <stop offset="72%" stop-color="#fcfcfd" stop-opacity="0.99"/>
+                <stop offset="100%" stop-color="#fcfcfd" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#cloudGradBack)" d="M0,180 C90,115 210,125 290,165 C360,85 520,78 610,150 C695,62 885,55 980,142 C1070,82 1215,88 1295,152 C1355,118 1405,126 1440,148 L1440,280 L0,280 Z"/>
+          </svg>
+          <svg class="story-cloud story-cloud--front" id="story-cloud-front" viewBox="0 0 1440 260" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="cloudGradFront" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
+                <stop offset="75%" stop-color="#fcfcfd" stop-opacity="0.99"/>
+                <stop offset="100%" stop-color="#fcfcfd" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#cloudGradFront)" d="M0,175 C110,102 250,110 340,168 C430,72 600,68 705,148 C815,58 995,70 1090,150 C1195,90 1335,105 1440,160 L1440,260 L0,260 Z"/>
+          </svg>
+        </div>
+
+        <div class="container story-statement">
+          <span class="story-eyebrow" data-story-reveal>Built to Never Stall</span>
+          <h3 class="story-headline" data-story-reveal>Engineered like a safety system. Friendly as a <em>buddy on your taskbar.</em></h3>
+
+          <div class="story-notes">
+            <div class="story-note" data-story-reveal>
+              <span class="story-note-num">I · Automatic Fallback</span>
+              <h4>Three-second failover</h4>
+              <p>If primary Gemini slows down or hits limits, an instant backup route finishes your task without stalling.</p>
+            </div>
+            <div class="story-note" data-story-reveal>
+              <span class="story-note-num">II · Guardrail Math</span>
+              <h4>Deterministic totals</h4>
+              <p>Closed kitchens and sub-4★ traps are blocked before item, packaging, delivery, GST, and promos are totalled.</p>
+            </div>
+            <div class="story-note" data-story-reveal>
+              <span class="story-note-num">III · Always Ready</span>
+              <h4>Zero sign-up required</h4>
+              <p>Compare lunch deals, make voice calls, control Spotify, or tweak PC settings right from Windows 11.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ch-section" id="capabilities" aria-label="Taskies everyday capabilities showcase">
+      <!-- 1. Pinned Sketch-to-Finished Companion Build Hero -->
+      <div class="ch-hero" id="cap-hero">
+        <div class="ch-hero-stick">
+          <div class="ch-hero-media">
+            <canvas class="ch-hero-cv" id="cap-hero-cv" aria-hidden="true"></canvas>
+            <div class="ch-scrim-l" aria-hidden="true"></div>
+            <div class="ch-scrim-b" aria-hidden="true"></div>
+          </div>
+          <canvas class="ch-cells" id="cap-cells" aria-hidden="true"></canvas>
+
+          <div class="ch-copy ch-copy--a" id="cap-copy-a">
+            <p class="ch-fadeup">Everyday tasks, handled right from your taskbar. Natural conversation, deterministic checks, and zero sign-up friction.</p>
+            <h2 class="ch-split" id="cap-split-a">
+              <span class="ch-l1">Sketch of intent</span>
+              <span class="ch-l2">built for the taskbar —</span>
+            </h2>
+          </div>
+
+          <div class="ch-copy ch-copy--b" id="cap-copy-b">
+            <p class="ch-fadeup">From real Swiggy vs. Zomato comparisons and table bookings to live voice calls and laptop control, Josh &amp; Hope finish the job cleanly.</p>
+            <h2 class="ch-split" id="cap-split-b">
+              <span class="ch-l1">— and answers</span>
+              <span class="ch-l2">that stay <span class="gradient-word">verified.</span></span>
+            </h2>
+            <div class="ch-cta ch-fadeup">
+              <button class="btn btn--primary" type="button" data-quick-prompt="Compare Swiggy and Zomato for chicken biryani under 300">Try in Workbench</button>
+              <a class="ch-cta-link" href="#cap-gallery">See all 4 features ↓</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Pinned 3D Horizontal Capability Gallery -->
+      <div class="ch-gallery" id="cap-gallery">
+        <div class="ch-gal-stick">
+          <span class="section-tag ch-gal-section-tag">03 / Everyday Capabilities</span>
+          <div class="ch-gal-track" id="cap-gal-track">
+            <article class="ch-slide">
+              <div class="ch-slide-txt">
+                <span class="ch-eyebrow">Capability 01 / 04</span>
+                <h3 class="ch-gal-title" data-scramble="SWIGGY / ZOMATO">SWIGGY<br>ZOMATO</h3>
+                <hr class="ch-hr">
+                <span class="ch-eyebrow">Verified impact</span>
+                <div class="ch-gal-val" data-val="₹28 saved">₹28 saved</div>
+                <p class="ch-gal-desc">Checks both delivery apps simultaneously, totals packaging, delivery, GST, and promo codes, and blocks closed or low-rated kitchens.</p>
+                <button class="ch-more ch-eyebrow" type="button" data-quick-prompt="Compare Swiggy and Zomato for chicken biryani under 300">Try food comparison →</button>
+              </div>
+              <div class="ch-gal-card" data-cell="0">
+                <div class="ch-card-art ch-card-art--food">
+                  <div class="ch-art-pill">ORDER_FOOD · GUARDRAIL VERIFIED</div>
+                  <div class="ch-art-pair">
+                    <div class="ch-mini-card is-win">
+                      <small>SWIGGY · SWIGGY40</small>
+                      <strong>₹212</strong>
+                      <span>Best checkout deal</span>
+                    </div>
+                    <div class="ch-mini-card">
+                      <small>ZOMATO · ZOMATO25</small>
+                      <strong>₹240</strong>
+                      <span>+₹28 more expensive</span>
+                    </div>
+                  </div>
+                  <div class="ch-art-foot">2 traps blocked: closed kitchen &amp; 3.4★ rating</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ch-slide">
+              <div class="ch-slide-txt">
+                <span class="ch-eyebrow">Capability 02 / 04</span>
+                <h3 class="ch-gal-title" data-scramble="TABLE / BOOKINGS">TABLE<br>BOOKINGS</h3>
+                <hr class="ch-hr">
+                <span class="ch-eyebrow">Confirmation flow</span>
+                <div class="ch-gal-val" data-val="15 sec pass">15 sec pass</div>
+                <p class="ch-gal-desc">Say where you want to eat, party size, and evening slot—Taskies reserves your table and drops an instant booking reference on screen.</p>
+                <button class="ch-more ch-eyebrow" type="button" data-quick-prompt="Book a table for 2 at Brookfield Kitchen at 7:30 PM">Try table booking →</button>
+              </div>
+              <div class="ch-gal-card" data-cell="1">
+                <div class="ch-card-art ch-card-art--booking">
+                  <div class="ch-art-pill ch-art-pill--hope">BOOK_APPOINTMENT · INSTANT</div>
+                  <div class="ch-booking-pass">
+                    <div>
+                      <small>RESTAURANT SLOT</small>
+                      <strong>Brookfield Kitchen</strong>
+                    </div>
+                    <div class="ch-pass-grid">
+                      <span>Party: <b>2 Guests</b></span>
+                      <span>Time: <b>7:30 PM</b></span>
+                      <span>Pass: <b>#BK-492</b></span>
+                      <span>Status: <b class="txt-josh">Confirmed</b></span>
+                    </div>
+                  </div>
+                  <div class="ch-art-foot">Restaurants, cafes, salons &amp; local slots</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ch-slide">
+              <div class="ch-slide-txt">
+                <span class="ch-eyebrow">Capability 03 / 04</span>
+                <h3 class="ch-gal-title" data-scramble="VOICE / ZERO SIGN-UP">VOICE<br>CALLS</h3>
+                <hr class="ch-hr">
+                <span class="ch-eyebrow">Speech engine</span>
+                <div class="ch-gal-val" data-val="Hindi + EN">Hindi + EN</div>
+                <p class="ch-gal-desc">Talk naturally with Josh or Hope straight from the Windows 11 taskbar with echo cancellation and mood or festival songs on demand.</p>
+                <button class="ch-more ch-eyebrow" type="button" data-quick-prompt="Start a live voice call with Hope in Hindi">Try voice call →</button>
+              </div>
+              <div class="ch-gal-card" data-cell="2">
+                <div class="ch-card-art ch-card-art--voice">
+                  <div class="ch-art-pill ch-art-pill--blue">VOICE_CALL · ZERO LOGIN</div>
+                  <div class="ch-wave-card">
+                    <div class="ch-wave-bars">
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <strong>Hope listening in Hindi &amp; English</strong>
+                    <small>WebRTC low-latency · Echo cancellation on</small>
+                  </div>
+                  <div class="ch-art-foot">Instant voice session directly on your desktop</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ch-slide">
+              <div class="ch-slide-txt">
+                <span class="ch-eyebrow">Capability 04 / 04</span>
+                <h3 class="ch-gal-title" data-scramble="LAPTOP / & FAILOVER">LAPTOP &amp;<br>FAILOVER</h3>
+                <hr class="ch-hr">
+                <span class="ch-eyebrow">System reliability</span>
+                <div class="ch-gal-val" data-val="99.9% uptime">99.9% uptime</div>
+                <p class="ch-gal-desc">Resize Chrome, toggle night light, control Spotify, save quick local ideas, or fail over automatically to backup AI in under 3 seconds.</p>
+                <button class="ch-more ch-eyebrow" type="button" data-trigger-outage="true">Test backup mode →</button>
+              </div>
+              <div class="ch-gal-card" data-cell="3">
+                <div class="ch-card-art ch-card-art--laptop">
+                  <div class="ch-art-pill">DESKTOP_CONTROL · FAILOVER &lt; 3s</div>
+                  <div class="ch-laptop-stack">
+                    <div class="ch-lap-row"><span>Maximize Chrome + Night Light</span><b class="txt-josh">Ready</b></div>
+                    <div class="ch-lap-row"><span>Spotify Focus Playlist</span><b class="txt-hope">Playing</b></div>
+                    <div class="ch-lap-row"><span>Primary AI Outage Guard</span><b class="txt-blue">Backup Active</b></div>
+                  </div>
+                  <div class="ch-art-foot">Zero frozen prompts or broken windows</div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <button class="ch-gal-arrow ch-gal-prev" id="cap-gal-prev" type="button" aria-label="Previous capability">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg>
+          </button>
+          <button class="ch-gal-arrow ch-gal-next" id="cap-gal-next" type="button" aria-label="Next capability">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4l6 6-6 6"/></svg>
+          </button>
+          <div class="ch-gal-prog" aria-hidden="true"><span id="cap-gal-prog-bar"></span></div>
+        </div>
+      </div>
+
+      <!-- 3. Dividing Strip + Full-Width Parallax Taskies Feature Band -->
+      <div class="ch-strip" aria-hidden="true"></div>
+      <div class="ch-band" id="cap-band">
+        <div class="ch-band-img" id="cap-band-img" aria-hidden="true">
+          <div class="ch-band-grid"></div>
+          <div class="ch-band-companions">
+            <div class="ch-band-orb ch-band-orb--josh">Josh</div>
+            <div class="ch-band-orb ch-band-orb--hope">Hope</div>
+          </div>
+        </div>
+        <div class="ch-band-wash" id="cap-band-wash" aria-hidden="true"></div>
+        <div class="ch-band-content container">
+          <h2 class="ch-band-title ch-rv">
+            <span class="ch-ln"><span>TASKIES WINDOWS</span></span>
+            <span class="ch-ln"><span>BUILT FOR <span class="gradient-word">EVERYDAY SPEED</span></span></span>
+          </h2>
+          <div class="ch-band-st ch-fadeup">
+            <b>72+</b>
+            <span>GAMES, TOOLS &amp; SKILLS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Taskies</strong>
+        <span class="mono-caption"> &middot; Made in Patliputra &middot; A product by BhAI</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://taskies.tech/" target="_blank" rel="noreferrer">taskies.tech</a>
+        <a href="https://taskies.tech/games" target="_blank" rel="noreferrer">Games (72)</a>
+        <a href="https://github.com/ministryoftruthbhaidotcom/lilagents-app/releases" target="_blank" rel="noreferrer">GitHub Releases</a>
+        <a href="https://www.linkedin.com/company/taskiestech/" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href="mailto:growth@taskies.tech">growth@taskies.tech</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

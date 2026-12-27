@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taskies 3D — Spatial Companion Gallery by BhAI</title>
+  <meta name="description" content="Explore Taskies in a 3D spatial-glass gallery: turn Hope and Josh 360 degrees by hand, preview Taskies live, and run Swiggy vs Zomato and Gemini queries.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --u: min(1vh, 0.7143vw);
+      --v: 1vh;
+      --mx: 0;
+      --my: 0;
+      --e: 0;
+      --g: 0.56;
+
+      --paper: #fcfcfd;
+      --ink: #111318;
+      --soft: #4b5162;
+      --muted: #7a8190;
+      --josh: #1f9d6b;
+      --hope: #e67e35;
+      --accent-a: #2395b5;
+      --accent-b: #5872d8;
+
+      --glass: rgba(244, 246, 250, var(--g));
+      --line: rgba(17, 19, 24, 0.12);
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    }
+
+    @media (max-width: 820px) {
+      :root {
+        --u: 0.92vh;
+        --v: 0.92vh;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input { font: inherit; color: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-b);
+      outline-offset: 2px;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      background:
+        radial-gradient(620px 440px at 6% 6%, rgba(145, 232, 198, 0.24), transparent 70%),
+        radial-gradient(620px 440px at 94% 12%, rgba(253, 206, 162, 0.24), transparent 70%),
+        var(--paper);
+    }
+
+    #stage.is-dragging { cursor: grabbing; }
+
+    #room-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .mid, .ui {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .mid {
+      z-index: 2;
+      transform: translate3d(calc(var(--mx) * -10px), calc(var(--my) * -6px), 0);
+    }
+
+    .ui {
+      z-index: 3;
+      transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -10px), 0);
+    }
+
+    #figures-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(26px) saturate(1.35);
+      -webkit-backdrop-filter: blur(26px) saturate(1.35);
+      border: 1px solid var(--line);
+      box-shadow: var(--highlight);
+    }
+
+    /* Mid layer elements */
+    .contact-shadow {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(20, 18, 28, 0.26) 0%, rgba(20, 18, 28, 0.09) 58%, transparent 100%);
+      transform: translate(-50%, 0);
+      z-index: 0;
+    }
+
+    #arc-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .arc-handle {
+      position: absolute;
+      width: calc(2.2 * var(--u));
+      height: calc(2.2 * var(--u));
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid var(--ink);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: grab;
+      z-index: 5;
+      padding: 0;
+    }
+
+    .arc-handle::after {
+      content: "";
+      position: absolute;
+      inset: 28%;
+      border-radius: 50%;
+      background: var(--accent-b);
+    }
+
+    .arc-handle::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+    }
+
+    .arc-handle.is-behind { z-index: 1; opacity: 0.75; }
+
+    .side-card {
+      position: absolute;
+      width: calc(17.8 * var(--u));
+      height: calc(23.6 * var(--u));
+      border-radius: calc(2.6 * var(--u));
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 1;
+      transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1), border-color 0.3s ease;
+    }
+
+    .side-card:hover {
+      transform: translate(-50%, calc(-50% - 0.7 * var(--u))) scale(1.03);
+      border-color: rgba(17, 19, 24, 0.28);
+    }
+
+    .side-card-label {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 1.1 * var(--u));
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: calc(1.38 * var(--u));
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      padding: calc(0.4 * var(--u)) calc(1.2 * var(--u));
+      border-radius: 999px;
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+      pointer-events: none;
+    }
+
+    .side-card:hover .side-card-label,
+    .side-card:focus-visible .side-card-label {
+      clip-path: inset(0 0 0 0);
+    }
+
+    /* Taskies Live Preview Card (Right Glass Card) */
+    .preview-card {
+      padding: calc(1.4 * var(--u));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      z-index: 3;
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: calc(1.15 * var(--u));
+      font-weight: 700;
+    }
+
+    .preview-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(0.95 * var(--u));
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eaf7f1;
+      color: #168c5c;
+    }
+
+    .preview-rows {
+      display: flex;
+      flex-direction: column;
+      gap: calc(0.65 * var(--u));
+    }
+
+    .preview-item {
+      padding: calc(0.65 * var(--u)) calc(0.85 * var(--u));
+      border-radius: calc(1.1 * var(--u));
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .preview-item strong {
+      display: block;
+      font-size: calc(1.12 * var(--u));
+      color: var(--ink);
+    }
+
+    .preview-item small {
+      display: block;
+      font-size: calc(0.96 * var(--u));
+      color: var(--soft);
+    }
+
+    .preview-foot {
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(0.96 * var(--u));
+      color: var(--accent-b);
+      font-weight: 600;
+    }
+
+    #hit-area {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: grab;
+      z-index: 4;
+      background: transparent;
+      border: 0;
+    }
+
+    .marker {
+      position: absolute;
+      width: calc(2.6 * var(--u));
+      height: calc(2.6 * var(--u));
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+      cursor: pointer;
+      z-index: 6;
+      padding: 0;
+      transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1), background-color 0.2s ease;
+    }
+
+    .marker.is-visible {
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .marker::after {
+      content: "";
+      position: absolute;
+      inset: 31%;
+      border-radius: 50%;
+      background: var(--accent-b);
+    }
+
+    .marker.is-open { background: var(--ink); }
+    .marker.is-open::after { background: var(--paper); }
+
+    .tooltip {
+      position: absolute;
+      width: calc(28 * var(--u));
+      max-width: 82vw;
+      border-radius: calc(2 * var(--u));
+      padding: calc(1.5 * var(--u)) calc(1.7 * var(--u));
+      z-index: 7;
+      pointer-events: none;
+      transform-origin: left center;
+      transform: scale(0);
+      transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.4, 1);
+    }
+
+    .tooltip.is-left { transform-origin: right center; }
+    .tooltip.is-open {
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .tooltip h4 {
+      margin: 0 0 calc(0.4 * var(--u));
+      font-size: calc(1.55 * var(--u));
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .tooltip p {
+      margin: 0 0 calc(0.9 * var(--u));
+      font-size: calc(1.25 * var(--u));
+      line-height: 1.45;
+      color: var(--soft);
+    }
+
+    /* UI Layer */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(0.75 * var(--u));
+      border-radius: 999px;
+      font-size: calc(1.48 * var(--u));
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.4, 1), background-color 0.2s ease;
+    }
+
+    .pill:hover { transform: scale(1.05); }
+    .pill:active { transform: scale(0.96); }
+
+    #expand-pill {
+      position: absolute;
+      left: 50%;
+      width: calc(17.5 * var(--u));
+      height: calc(4.4 * var(--u));
+      transform: translateX(-50%);
+      color: var(--ink);
+    }
+
+    #expand-pill:hover { transform: translateX(-50%) scale(1.05); }
+    #expand-pill:active { transform: translateX(-50%) scale(0.96); }
+
+    .left-col {
+      position: absolute;
+      width: min(calc(29 * var(--u)), 25vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(1.5 * var(--u));
+      pointer-events: none;
+    }
+
+    .panel {
+      width: 100%;
+      border-radius: calc(2.6 * var(--u));
+      padding: calc(1.4 * var(--u)) calc(1.6 * var(--u)) calc(1.6 * var(--u));
+      pointer-events: auto;
+      position: relative;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: calc(1 * var(--u));
+      cursor: move;
+    }
+
+    .brand-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(0.6 * var(--u));
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(1.05 * var(--u));
+      color: var(--soft);
+    }
+
+    .round-btn {
+      width: calc(3.6 * var(--u));
+      height: calc(3.6 * var(--u));
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.65);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.4, 1), background-color 0.2s ease;
+    }
+
+    .round-btn:hover {
+      background: #ffffff;
+      transform: scale(1.08);
+    }
+
+    .panel-body.is-folded { display: none; }
+
+    .panel h2 {
+      margin: 0 0 0.15em;
+      font-size: calc(2.05 * var(--u));
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .work-meta {
+      margin: 0;
+      font-size: calc(1.2 * var(--u));
+      font-weight: 500;
+      color: var(--soft);
+    }
+
+    .desc-clip { overflow: hidden; }
+    .desc-line { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .desc-line.is-entering { transform: translateY(115%); }
+
+    .outfit-studio {
+      display: flex;
+      flex-direction: column;
+      gap: calc(0.85 * var(--u));
+      margin-top: calc(0.95 * var(--u));
+      padding-top: calc(0.95 * var(--u));
+      border-top: 1px solid var(--line);
+    }
+
+    .outfit-row {
+      display: flex;
+      flex-direction: column;
+      gap: calc(0.42 * var(--u));
+    }
+
+    .outfit-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .outfit-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(0.92 * var(--u));
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    .outfit-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(0.42 * var(--u));
+    }
+
+    .mini-chip {
+      padding: calc(0.36 * var(--u)) calc(0.82 * var(--u));
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.58);
+      font-size: calc(1.02 * var(--u));
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .mini-chip:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .mini-chip.is-active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(0.6 * var(--u));
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(0.38 * var(--u));
+      align-items: center;
+    }
+
+    .swatch {
+      width: calc(1.85 * var(--u));
+      height: calc(1.85 * var(--u));
+      border-radius: 50%;
+      border: 1.5px solid rgba(17, 19, 24, 0.22);
+      padding: 0;
+      cursor: pointer;
+      background: var(--sw, #ffffff);
+      transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.4, 1), box-shadow 0.18s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.14);
+    }
+
+    .swatch.is-active {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 3.5px var(--ink);
+    }
+
+    .outfit-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(0.42 * var(--u));
+      padding-top: calc(0.45 * var(--u));
+      border-top: 1px solid var(--line);
+    }
+
+    .panel-reply {
+      padding: calc(0.85 * var(--u)) calc(1.05 * var(--u));
+      border-radius: calc(1.2 * var(--u));
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--line);
+      font-size: calc(1.16 * var(--u));
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    #save-pill {
+      height: calc(4.1 * var(--u));
+      padding: 0 calc(1.9 * var(--u));
+      color: var(--ink);
+    }
+
+    #save-pill.is-saved {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .panel-menu {
+      position: absolute;
+      top: calc(5.8 * var(--u));
+      right: calc(1.6 * var(--u));
+      width: calc(21 * var(--u));
+      border-radius: calc(1.8 * var(--u));
+      padding: calc(0.55 * var(--u));
+      z-index: 12;
+      transform-origin: top right;
+      transform: scale(0);
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.3, 1.25, 0.4, 1);
+    }
+
+    .panel-menu.is-open {
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .menu-row {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      border-radius: calc(1.2 * var(--u));
+      padding: calc(0.8 * var(--u)) calc(1 * var(--u));
+      text-align: left;
+      font-size: calc(1.25 * var(--u));
+      font-weight: 500;
+      cursor: pointer;
+      display: block;
+    }
+
+    .menu-row:hover { background: rgba(255, 255, 255, 0.72); }
+
+    /* Right-edge BhAI Card (sized cleanly so nothing clips) */
+    #portrait-btn {
+      position: absolute;
+      right: 0;
+      width: min(calc(26 * var(--u)), 22vw);
+      height: calc(26 * var(--u));
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-right: 0;
+      border-radius: calc(2.8 * var(--u)) 0 0 calc(2.8 * var(--u));
+      padding: calc(2 * var(--u));
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .portrait-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      transform-origin: bottom right;
+      transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    #portrait-btn:hover .portrait-inner { transform: scale(1.035); }
+
+    .bhai-badge-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(1.02 * var(--u));
+      color: var(--soft);
+      display: block;
+      margin-bottom: calc(0.4 * var(--u));
+    }
+
+    .bhai-big-title {
+      font-size: calc(2.1 * var(--u));
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 0;
+    }
+
+    .bhai-gradient {
+      background: linear-gradient(95deg, var(--accent-a), var(--accent-b));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .quote-bubble {
+      position: absolute;
+      width: calc(26 * var(--u));
+      max-width: 82vw;
+      padding: calc(1.4 * var(--u)) calc(1.6 * var(--u));
+      border-radius: calc(2 * var(--u)) calc(2 * var(--u)) calc(0.5 * var(--u)) calc(2 * var(--u));
+      transform-origin: bottom right;
+      transform: scale(0);
+      pointer-events: none;
+      z-index: 10;
+      transition: transform 0.32s cubic-bezier(0.3, 1.25, 0.4, 1);
+    }
+
+    .quote-bubble.is-open {
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .quote-bubble p {
+      margin: 0 0 calc(0.5 * var(--u));
+      font-size: calc(1.28 * var(--u));
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .quote-attr {
+      font-family: "JetBrains Mono", monospace;
+      font-size: calc(1.05 * var(--u));
+      font-weight: 500;
+      color: var(--soft);
+    }
+
+    /* Bottom Dock + Dots + Hint */
+    .dock {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      padding: calc(0.7 * var(--u));
+      display: flex;
+      align-items: center;
+      gap: calc(0.7 * var(--u));
+      pointer-events: auto;
+    }
+
+    .dock-btn {
+      position: relative;
+      width: calc(3.8 * var(--u));
+      height: calc(3.8 * var(--u));
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--ink);
+      text-decoration: none;
+      transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.4, 1), background-color 0.2s ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.65);
+      transform: scale(1.1);
+    }
+
+    .dock-btn.is-active {
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(17, 19, 24, 0.08);
+    }
+
+    .dock-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: calc(1.7 * var(--u));
+      height: calc(1.7 * var(--u));
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: calc(1 * var(--u));
+      font-weight: 600;
+      line-height: calc(1.7 * var(--u));
+      text-align: center;
+      transform: scale(0);
+      transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.4, 1);
+    }
+
+    .dock-badge.is-visible { transform: scale(1); }
+
+    .dots {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: calc(0.8 * var(--u));
+      pointer-events: auto;
+    }
+
+    .dot {
+      height: calc(0.72 * var(--u));
+      width: calc(1.4 * var(--u));
+      border-radius: 999px;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      background: rgba(17, 19, 24, 0.22);
+      transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease;
+    }
+
+    .dot.is-active {
+      width: calc(9.2 * var(--u));
+      background: var(--ink);
+    }
+
+    #hint {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%) scale(1);
+      display: inline-flex;
+      align-items: center;
+      gap: calc(0.7 * var(--u));
+      font-size: calc(1.22 * var(--u));
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--soft);
+      white-space: nowrap;
+      transition: transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    #hint.is-hidden { transform: translateX(-50%) scale(0); }
+
+    /* Popover */
+    .popover {
+      position: absolute;
+      left: 50%;
+      bottom: 24vh;
+      width: calc(40 * var(--u));
+      max-width: 92vw;
+      max-height: 54vh;
+      overflow-y: auto;
+      border-radius: calc(2.4 * var(--u));
+      padding: calc(1.5 * var(--u));
+      transform-origin: bottom center;
+      transform: translateX(-50%) scale(0);
+      pointer-events: none;
+      z-index: 15;
+      transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.4, 1);
+    }
+
+    .popover.is-open {
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .popover h4 {
+      margin: 0 0 calc(0.9 * var(--u));
+      font-size: calc(1.6 * var(--u));
+      font-weight: 700;
+    }
+
+    .pop-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: calc(1 * var(--u));
+      padding: calc(0.85 * var(--u)) calc(1.05 * var(--u));
+      border-radius: calc(1.2 * var(--u));
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .pop-row:hover {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: var(--line);
+    }
+
+    .pop-row small {
+      display: block;
+      font-size: 0.85em;
+      color: var(--soft);
+    }
+
+    .pop-search {
+      width: 100%;
+      height: calc(4 * var(--u));
+      padding: 0 calc(1.3 * var(--u));
+      margin-bottom: calc(0.9 * var(--u));
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.78);
+      font-size: calc(1.32 * var(--u));
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(0.75 * var(--u)) 0;
+      font-size: calc(1.3 * var(--u));
+    }
+
+    .switch {
+      position: relative;
+      width: calc(4.2 * var(--u));
+      height: calc(2.4 * var(--u));
+      border-radius: 999px;
+      background: rgba(17, 19, 24, 0.16);
+      border: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: calc(0.25 * var(--u));
+      left: calc(0.25 * var(--u));
+      width: calc(1.9 * var(--u));
+      height: calc(1.9 * var(--u));
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.22s ease;
+    }
+
+    .switch.is-on { background: var(--ink); }
+    .switch.is-on::after { transform: translateX(calc(1.8 * var(--u))); }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(1.1 * var(--u));
+      padding-top: calc(0.75 * var(--u));
+      font-size: calc(1.3 * var(--u));
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--ink);
+    }
+
+    .action-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: calc(0.5 * var(--u)) calc(1.1 * var(--u));
+      border-radius: 999px;
+      border: 0;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: calc(1.15 * var(--u));
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Phone Layout */
+    @media (max-width: 820px) {
+      .side-card {
+        width: 26vw;
+        height: calc(20 * var(--u));
+      }
+      .left-col {
+        left: 3vw !important;
+        right: 3vw !important;
+        width: auto !important;
+        top: auto !important;
+        bottom: calc(9.5 * var(--u)) !important;
+        align-items: flex-start;
+      }
+      .panel {
+        max-height: calc(28 * var(--u));
+        overflow-y: auto;
+      }
+      #portrait-btn {
+        width: 34vw;
+        height: calc(15 * var(--u));
+        padding: calc(1.2 * var(--u));
+      }
+      .quote-bubble {
+        width: 62vw;
+        right: 6vw !important;
+      }
+      .popover {
+        bottom: calc(12 * var(--u));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .side-card, .marker, .tooltip, .pill, .desc-line, .dot, #hint, .popover, .quote-bubble, .portrait-inner {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="room-canvas" aria-hidden="true"></canvas>
+
+    <div class="mid" id="mid">
+      <div class="contact-shadow" id="contact-shadow"></div>
+      <svg id="arc-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#111318" stop-opacity="0"/>
+            <stop offset="22%" stop-color="#111318" stop-opacity="0.48"/>
+            <stop offset="78%" stop-color="#111318" stop-opacity="0.48"/>
+            <stop offset="100%" stop-color="#111318" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path id="arc-path" fill="none" stroke="url(#arc-grad)" stroke-width="1.6"/>
+      </svg>
+
+      <!-- Left Glass Card: The other 3D companion (crisp in front via #figures-canvas!) -->
+      <button class="side-card glass" id="card-left" type="button" aria-label="Swap with companion">
+        <span class="side-card-label glass" id="card-left-label">Josh</span>
+      </button>
+
+      <!-- Right Glass Card: Live Taskies Product Preview -->
+      <button class="side-card glass preview-card" id="card-right" type="button" aria-label="Open Taskies Windows 11 preview">
+        <div class="preview-head">
+          <span>Taskies Live</span>
+          <span class="preview-pill">v1.0.43</span>
+        </div>
+        <div class="preview-rows">
+          <div class="preview-item">
+            <strong>Swiggy vs Zomato</strong>
+            <small id="preview-deal-line">Brookfield Biryani · Save ₹28</small>
+          </div>
+          <div class="preview-item">
+            <strong>Table Bookings</strong>
+            <small>2 guests · 7:30 PM ready</small>
+          </div>
+          <div class="preview-item">
+            <strong>3s Auto-Backup</strong>
+            <small>Zero stalls · Gemini AI</small>
+          </div>
+        </div>
+        <span class="preview-foot">Open full preview &rarr;</span>
+        <span class="side-card-label glass">Taskies Preview</span>
+      </button>
+
+      <!-- Crisp 3D Figures Canvas ABOVE side-cards so companions are never blurred! -->
+      <canvas id="figures-canvas" aria-hidden="true"></canvas>
+
+      <div id="hit-area" role="slider" tabindex="0" aria-label="Turn the companion" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"></div>
+      <button class="arc-handle" id="arc-handle" type="button" aria-label="Drag handle to turn companion"></button>
+
+      <button class="marker" id="m0" type="button" aria-label="Feature marker 1"></button>
+      <button class="marker" id="m1" type="button" aria-label="Feature marker 2"></button>
+      <button class="marker" id="m2" type="button" aria-label="Feature marker 3"></button>
+
+      <div class="tooltip glass" id="tooltip" role="dialog" aria-hidden="true">
+        <h4 id="tt-title"></h4>
+        <p id="tt-body"></p>
+        <button class="action-chip" id="tt-try" type="button">Try this live</button>
+      </div>
+    </div>
+
+    <div class="ui" id="ui">
+      <button class="pill glass" id="expand-pill" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+        </svg>
+        <span id="expand-label">Expand View</span>
+      </button>
+
+      <div class="left-col" id="left-col">
+        <section class="panel glass" id="panel" aria-label="Taskies companion">
+          <div class="panel-top" id="panel-drag">
+            <button class="round-btn" id="btn-prev" type="button" aria-label="Swap companion">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
+            <span class="brand-inline">
+              <svg width="24" height="16" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+                <path d="M 11 2 C 5 2 2 7 2 13 C 2 18.5 6 22 10.5 22 C 13.5 22 15.5 18 18 12 C 20.5 6 22 2 25 2 M 25 2 C 31 2 34 7 34 13 C 34 18.5 30 22 25.5 22 C 22.5 22 20.5 18 18 12 C 15.5 6 14 2 11 2 H 25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>BhAI · Taskies</span>
+            </span>
+            <button class="round-btn" id="btn-more" type="button" aria-label="More" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="panel-menu glass" id="panel-menu">
+            <button class="menu-row" id="menu-listen" type="button">Listen to guide</button>
+            <button class="menu-row" id="menu-front" type="button">Turn to front</button>
+            <button class="menu-row" id="menu-spin" type="button">Full 360&deg; turn</button>
+            <button class="menu-row" id="menu-fold" type="button">Fold panel</button>
+          </div>
+
+          <div class="panel-body" id="panel-body">
+            <div class="desc-clip"><h2 class="desc-line" id="work-title">Hope</h2></div>
+            <div class="desc-clip"><p class="work-meta desc-line" id="work-meta">Outfit Studio · Customize Dress</p></div>
+
+            <div class="outfit-studio" id="outfit-studio">
+              <div class="outfit-row">
+                <div class="outfit-row-head">
+                  <span class="outfit-label">Preset Looks</span>
+                  <span class="outfit-label" id="outfit-style-badge">Jacket</span>
+                </div>
+                <div class="outfit-pills" id="outfit-presets">
+                  <button class="mini-chip is-active" type="button" data-preset="street">Street</button>
+                  <button class="mini-chip" type="button" data-preset="suit">Suit</button>
+                  <button class="mini-chip" type="button" data-preset="hoodie">Hoodie</button>
+                  <button class="mini-chip" type="button" data-preset="kurta">Kurta</button>
+                  <button class="mini-chip" type="button" data-preset="cyber">Cyber</button>
+                </div>
+              </div>
+
+              <div class="outfit-row">
+                <span class="outfit-label">Silhouette</span>
+                <div class="outfit-pills" id="outfit-styles">
+                  <button class="mini-chip is-active" type="button" data-style="jacket">Jacket</button>
+                  <button class="mini-chip" type="button" data-style="hoodie">Hoodie</button>
+                  <button class="mini-chip" type="button" data-style="suit">Blazer</button>
+                  <button class="mini-chip" type="button" data-style="kurta">Kurta</button>
+                </div>
+              </div>
+
+              <div class="swatch-grid">
+                <div class="outfit-row">
+                  <span class="outfit-label">Top</span>
+                  <div class="swatch-row" data-swatch-group="top">
+                    <button class="swatch" type="button" style="--sw:#f6ead8" data-color="#f6ead8" aria-label="Cream top"></button>
+                    <button class="swatch" type="button" style="--sw:#1a1d26" data-color="#1a1d26" aria-label="Obsidian top"></button>
+                    <button class="swatch" type="button" style="--sw:#2e6bf6" data-color="#2e6bf6" aria-label="Blue top"></button>
+                    <button class="swatch" type="button" style="--sw:#1f9d6b" data-color="#1f9d6b" aria-label="Mint top"></button>
+                    <button class="swatch" type="button" style="--sw:#e67e35" data-color="#e67e35" aria-label="Amber top"></button>
+                    <button class="swatch" type="button" style="--sw:#d9485c" data-color="#d9485c" aria-label="Rose top"></button>
+                  </div>
+                </div>
+
+                <div class="outfit-row">
+                  <span class="outfit-label">Bottoms</span>
+                  <div class="swatch-row" data-swatch-group="bottom">
+                    <button class="swatch" type="button" style="--sw:#24304a" data-color="#24304a" aria-label="Navy bottoms"></button>
+                    <button class="swatch" type="button" style="--sw:#1a1e29" data-color="#1a1e29" aria-label="Charcoal bottoms"></button>
+                    <button class="swatch" type="button" style="--sw:#f6efe4" data-color="#f6efe4" aria-label="Ivory bottoms"></button>
+                    <button class="swatch" type="button" style="--sw:#4a6b8c" data-color="#4a6b8c" aria-label="Denim bottoms"></button>
+                    <button class="swatch" type="button" style="--sw:#42332d" data-color="#42332d" aria-label="Espresso bottoms"></button>
+                  </div>
+                </div>
+
+                <div class="outfit-row">
+                  <span class="outfit-label">Trim &amp; Wheel</span>
+                  <div class="swatch-row" data-swatch-group="accent">
+                    <button class="swatch" type="button" style="--sw:#ee9446" data-color="#ee9446" aria-label="Orange trim"></button>
+                    <button class="swatch" type="button" style="--sw:#1f9d6b" data-color="#1f9d6b" aria-label="Mint trim"></button>
+                    <button class="swatch" type="button" style="--sw:#456ec7" data-color="#456ec7" aria-label="Blue trim"></button>
+                    <button class="swatch" type="button" style="--sw:#f05a7e" data-color="#f05a7e" aria-label="Pink trim"></button>
+                    <button class="swatch" type="button" style="--sw:#f5c451" data-color="#f5c451" aria-label="Gold trim"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="outfit-actions">
+                <button class="mini-chip" type="button" id="toggle-shades" aria-pressed="true">Shades</button>
+                <button class="mini-chip" type="button" id="toggle-cap" aria-pressed="false">Cap</button>
+                <button class="mini-chip" type="button" id="outfit-random">Random</button>
+                <button class="mini-chip" type="button" id="outfit-reset">Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <button class="pill glass" id="save-pill" type="button">Add to my gallery</button>
+      </div>
+
+      <button class="glass" id="portrait-btn" type="button" aria-label="Hear from BhAI">
+        <div class="portrait-inner">
+          <svg width="46" height="30" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+            <path d="M 11 2 C 5 2 2 7 2 13 C 2 18.5 6 22 10.5 22 C 13.5 22 15.5 18 18 12 C 20.5 6 22 2 25 2 M 25 2 C 31 2 34 7 34 13 C 34 18.5 30 22 25.5 22 C 22.5 22 20.5 18 18 12 C 15.5 6 14 2 11 2 H 25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <span class="bhai-badge-tag">A product by BhAI</span>
+            <p class="bhai-big-title">Made for your <span class="bhai-gradient">taskbar.</span></p>
+          </div>
+        </div>
+      </button>
+
+      <div class="quote-bubble glass" id="quote-bubble">
+        <p id="quote-text"></p>
+        <div class="quote-attr">Taskies workshop notes · BhAI</div>
+      </div>
+
+      <nav class="dock glass" id="dock" aria-label="Gallery navigation">
+        <button class="dock-btn is-active" id="dock-home" type="button" aria-label="Home" title="Reset view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>
+          </svg>
+        </button>
+        <button class="dock-btn" id="dock-search" type="button" aria-label="Search & Ask" title="Ask or search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+          </svg>
+        </button>
+        <button class="dock-btn" id="dock-gallery" type="button" aria-label="Swiggy deals & saved" title="Swiggy vs Zomato & Saved">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 20h16M6 20V10M12 20V10M18 20V10M3 10l9-6 9 6"/>
+          </svg>
+          <span class="dock-badge" id="dock-badge">0</span>
+        </button>
+        <button class="dock-btn" id="dock-settings" type="button" aria-label="Visit settings" title="Settings & Glass">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>
+          </svg>
+        </button>
+        <a class="dock-btn" href="/" aria-label="Windows 11 View" title="Open Windows 11 Taskbar Preview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/>
+            <rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>
+          </svg>
+        </a>
+      </nav>
+
+      <div class="dots" id="dots" aria-label="Choose companion">
+        <button class="dot is-active" data-idx="0" type="button" aria-label="Hope"></button>
+        <button class="dot" data-idx="1" type="button" aria-label="Josh"></button>
+      </div>
+
+      <div id="hint">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 8l4 4-4 4M6 8l-4 4 4 4M2 12h20"/>
+        </svg>
+        <span>Drag the companion to turn it 360&deg;</span>
+      </div>
+
+      <div class="popover glass" id="popover" role="dialog" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const FIGURES = [
+        {
+          id: 'hope',
+          title: 'Hope',
+          meta: 'Swiggy & Zomato · Table Bookings',
+          heightFactor: 0.94,
+          markers: [
+            { title: 'Swiggy vs. Zomato', x: 0.45, y: 0.56, note: 'Compares packaging, delivery, platform fees, promo caps, and 5% GST across both apps.', prompt: 'Compare Swiggy and Zomato for chicken biryani under 300' },
+            { title: 'Table Bookings', x: 0.62, y: 0.44, note: 'Reserves restaurant tables and appointment slots with instant confirmation.', prompt: 'Book a table for 2 at Brookfield Kitchen at 7:30 PM' },
+            { title: 'Veg & Budget Deals', x: 0.48, y: 0.22, note: 'Filters closed kitchens and low ratings before picking the lowest checkout total.', prompt: 'Find cheapest veg bowl under 250' },
+          ],
+        },
+        {
+          id: 'josh',
+          title: 'Josh',
+          meta: 'Gemini AI · 3s Auto-Backup · PC Control',
+          heightFactor: 1.0,
+          markers: [
+            { title: '3s Auto-Backup', x: 0.52, y: 0.21, note: 'Switches automatically to backup NLU within 3 seconds if the main AI is busy.', prompt: 'Compare Swiggy and Zomato for chicken biryani under 300', outage: true },
+            { title: 'Laptop & Spotify', x: 0.58, y: 0.47, note: 'Maximizes windows, toggles night light, and controls Spotify playback safely.', prompt: 'Maximize Chrome and turn on night light' },
+            { title: 'Ask Anything', x: 0.42, y: 0.38, note: 'Answers coding, math, and everyday questions directly via Gemini.', prompt: 'Explain how black holes work in 2 simple sentences' },
+          ],
+        },
+      ];
+
+      const QUOTES = [
+        'Compare Swiggy and Zomato totals before you pay an extra ₹70 in hidden fees.',
+        'If the main AI ever stalls at 3 seconds, backup routing keeps Josh & Hope moving.',
+        'No sign-up, no clutter: just two companions living cleanly on your Windows taskbar.',
+        'Made in Patliputra by BhAI — engineered to turn plain requests into verified actions.',
+      ];
+
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const stage = document.getElementById('stage');
+      const roomCanvas = document.getElementById('room-canvas');
+      const figCanvas = document.getElementById('figures-canvas');
+      const cardLeft = document.getElementById('card-left');
+      const cardRight = document.getElementById('card-right');
+      const cardLeftLabel = document.getElementById('card-left-label');
+      const hitArea = document.getElementById('hit-area');
+      const arcPath = document.getElementById('arc-path');
+      const arcHandle = document.getElementById('arc-handle');
+      const contactShadow = document.getElementById('contact-shadow');
+      const expandPill = document.getElementById('expand-pill');
+      const expandLabel = document.getElementById('expand-label');
+      const leftCol = document.getElementById('left-col');
+      const panelBody = document.getElementById('panel-body');
+      const panelMenu = document.getElementById('panel-menu');
+      const btnMore = document.getElementById('btn-more');
+      const workTitle = document.getElementById('work-title');
+      const workMeta = document.getElementById('work-meta');
+      const savePill = document.getElementById('save-pill');
+      const dockBadge = document.getElementById('dock-badge');
+      const dock = document.getElementById('dock');
+      const dotsWrap = document.getElementById('dots');
+      const hintEl = document.getElementById('hint');
+      const portraitBtn = document.getElementById('portrait-btn');
+      const quoteBubble = document.getElementById('quote-bubble');
+      const quoteText = document.getElementById('quote-text');
+      const popover = document.getElementById('popover');
+      const tooltip = document.getElementById('tooltip');
+      const markerEls = [document.getElementById('m0'), document.getElementById('m1'), document.getElementById('m2')];
+
+      const state = {
+        centerIdx: 0,
+        rotations: [0.06, -0.06], // flattering 3/4 view at rest (front markers still visible)
+        velocities: [0, 0],
+        hoverCard: -1,
+        expand: 0,
+        targetExpand: 0,
+        dragging: false,
+        dragKind: null,
+        lastX: 0,
+        lastMoveTs: 0,
+        idleTime: 0,
+        swapping: false,
+        swapAnim: null,
+        rotTweens: [null, null],
+        savedSet: new Set(),
+        outfits: [
+          { preset: 'street', style: 'jacket', top: '#f6ead8', sleeve: '#2e6bf6', bottom: '#24304a', accent: '#ee9446', shades: true, cap: false },
+          { preset: 'street', style: 'jacket', top: '#1a1d26', sleeve: '#222633', bottom: '#1a1e29', accent: '#f05a7e', shades: false, cap: false },
+        ],
+        openMarker: -1,
+        openPop: null,
+        quoteIdx: -1,
+        quoteTimer: null,
+        panelOffset: { x: 0, y: 0 },
+        settings: { idleTurn: true, showMarkers: true, parallax: true, backupMode: false, glass: 0.56 },
+        mx: 0,
+        my: 0,
+        tmx: 0,
+        tmy: 0,
+        W: window.innerWidth,
+        H: window.innerHeight,
+        u: 9,
+      };
+
+      // Separate Renderers: roomRenderer (z=1 behind cards) + figRenderer (z=2 inside .mid ABOVE side-card glass!)
+      let roomRenderer, figRenderer, roomScene, roomCam, benchMesh;
+      let figScenes = [];
+      let figCams = [];
+      let figGroups = [];
+      let figParts = [];
+
+      function init3D() {
+        if (!window.THREE) return;
+        try {
+          roomRenderer = new THREE.WebGLRenderer({ canvas: roomCanvas, antialias: true, powerPreference: 'high-performance' });
+          roomRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          roomRenderer.setSize(state.W, state.H, false);
+
+          figRenderer = new THREE.WebGLRenderer({ canvas: figCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+          figRenderer.autoClear = false;
+          figRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          figRenderer.setSize(state.W, state.H, false);
+          figRenderer.setScissorTest(true);
+        } catch {
+          return;
+        }
+
+        // Room Scene
+        roomScene = new THREE.Scene();
+        roomScene.background = new THREE.Color('#f7f8fb');
+        roomScene.fog = new THREE.Fog('#f7f8fb', 10, 26);
+
+        roomCam = new THREE.PerspectiveCamera(44, state.W / state.H, 0.1, 50);
+        roomCam.position.set(0, 1.55, 7.6);
+
+        roomScene.add(new THREE.AmbientLight('#ffffff', 0.92));
+        const mintLight = new THREE.PointLight('#8de8c6', 1.4, 18);
+        mintLight.position.set(-4.5, 4.2, 3.5);
+        roomScene.add(mintLight);
+        const peachLight = new THREE.PointLight('#fdcea2', 1.4, 18);
+        peachLight.position.set(4.5, 4.0, 3.0);
+        roomScene.add(peachLight);
+
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(24, 28),
+          new THREE.MeshStandardMaterial({ color: '#eef1f6', roughness: 0.25, metalness: 0.05 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.02;
+        roomScene.add(floor);
+
+        const grid = new THREE.GridHelper(22, 18, '#d4d9e4', '#e3e7ef');
+        roomScene.add(grid);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: '#f3f5f8', roughness: 0.85 });
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), wallMat);
+        backWall.position.set(0, 4.4, -7.2);
+        roomScene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), wallMat);
+        leftWall.rotation.y = Math.PI / 2;
+        leftWall.position.set(-6.8, 4.4, 0);
+        roomScene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(22, 9), wallMat);
+        rightWall.rotation.y = -Math.PI / 2;
+        rightWall.position.set(6.8, 4.4, 0);
+        roomScene.add(rightWall);
+
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }));
+        ceil.rotation.x = Math.PI / 2;
+        ceil.position.set(0, 6.2, 0);
+        roomScene.add(ceil);
+
+        for (let z = -5; z <= 3; z += 2.6) {
+          const track = new THREE.Mesh(new THREE.BoxGeometry(8, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: '#1b1e28' }));
+          track.position.set(0, 6.1, z);
+          roomScene.add(track);
+          for (let x = -3; x <= 3; x += 2) {
+            const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.16, 12), new THREE.MeshStandardMaterial({ color: '#111318' }));
+            spot.position.set(x, 6.0, z);
+            roomScene.add(spot);
+          }
+        }
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: '#d7b56d', metalness: 0.55, roughness: 0.3 });
+        const artColors = ['#cdeee1', '#fde2c8', '#dce6fa'];
+        [-3.2, 0, 3.2].forEach((x, idx) => {
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.3, 0.08), frameMat);
+          frame.position.set(x, 2.9, -7.12);
+          roomScene.add(frame);
+          const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.02), new THREE.MeshStandardMaterial({ color: artColors[idx], roughness: 0.7 }));
+          canvasMesh.position.set(x, 2.9, -7.07);
+          roomScene.add(canvasMesh);
+        });
+
+        const benchGroup = new THREE.Group();
+        const cushion = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.15, 1.15, 0.24, 32),
+          new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.85 })
+        );
+        cushion.position.y = 0.42;
+        const basePed = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.8, 0.9, 0.3, 24),
+          new THREE.MeshStandardMaterial({ color: '#2b2421', roughness: 0.6 })
+        );
+        basePed.position.y = 0.15;
+        benchGroup.add(cushion, basePed);
+        benchGroup.position.set(0, 0, 4.7);
+        roomScene.add(benchGroup);
+        benchMesh = benchGroup;
+
+        // Build Hope (0) & Josh (1) 3D Scenes
+        for (let i = 0; i < 2; i++) {
+          const sc = new THREE.Scene();
+          sc.add(new THREE.AmbientLight('#ffffff', 0.98));
+          const key = new THREE.DirectionalLight('#fff8ef', 1.35);
+          key.position.set(-2.5, 4.2, 4.5);
+          sc.add(key);
+          const rim = new THREE.DirectionalLight('#8de8c6', 0.75);
+          rim.position.set(3.2, 2.5, -3.5);
+          sc.add(rim);
+
+          const cam = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 20);
+          cam.position.set(0, 1.1, 4.35);
+          cam.lookAt(0, 0.98, 0);
+
+          const group = buildCompanion3D(i);
+          sc.add(group);
+          figScenes.push(sc);
+          figCams.push(cam);
+          figGroups.push(group);
+        }
+      }
+
+      function buildCompanion3D(index) {
+        const g = new THREE.Group();
+        const cfg = state.outfits[index];
+        const wheelMat = new THREE.MeshStandardMaterial({ color: '#141926', roughness: 0.45, metalness: 0.2 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: cfg.accent, roughness: 0.28, metalness: 0.68, emissive: cfg.accent, emissiveIntensity: 0.14 });
+        const hubMat = new THREE.MeshStandardMaterial({ color: '#cbd5e6', roughness: 0.25, metalness: 0.8 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: '#fcd7c0', roughness: 0.65 });
+        const legsMat = new THREE.MeshStandardMaterial({ color: cfg.bottom, roughness: 0.72 });
+        const torsoMat = new THREE.MeshStandardMaterial({ color: cfg.top, roughness: 0.62 });
+        const sleeveMat = new THREE.MeshStandardMaterial({ color: cfg.sleeve, roughness: 0.55 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: cfg.accent, roughness: 0.45, metalness: 0.15 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.095, 20, 48), wheelMat);
+        tire.rotation.y = Math.PI / 2;
+        tire.position.y = 0.36;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 16, 40), rimMat);
+        rim.rotation.y = Math.PI / 2;
+        rim.position.y = 0.36;
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.14, 20), hubMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.y = 0.36;
+        g.add(tire, rim, hub);
+
+        const isHope = index === 0;
+        const yTorso = isHope ? 1.15 : 1.24;
+        const yHead = isHope ? 1.62 : 1.74;
+        const yLeg = isHope ? 0.72 : 0.74;
+        const legH = isHope ? 0.42 : 0.48;
+        const torsoH = isHope ? 0.54 : 0.62;
+        const rTop = isHope ? 0.23 : 0.25;
+        const rBot = isHope ? 0.25 : 0.24;
+
+        const legs = new THREE.Mesh(new THREE.CylinderGeometry(isHope ? 0.14 : 0.15, isHope ? 0.12 : 0.13, legH, 16), legsMat);
+        legs.position.y = yLeg;
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, torsoH, 20), torsoMat);
+        torso.position.y = yTorso;
+        const sleeveL = new THREE.Mesh(new THREE.CapsuleGeometry(isHope ? 0.075 : 0.08, isHope ? 0.26 : 0.28, 8, 12), sleeveMat);
+        sleeveL.position.set(isHope ? -0.27 : -0.29, yTorso - 0.02, 0.06);
+        sleeveL.rotation.set(-0.35, 0, isHope ? 0.3 : 0.25);
+        const sleeveR = new THREE.Mesh(new THREE.CapsuleGeometry(isHope ? 0.075 : 0.08, isHope ? 0.26 : 0.28, 8, 12), sleeveMat);
+        sleeveR.position.set(isHope ? 0.27 : 0.29, yTorso - 0.02, 0.06);
+        sleeveR.rotation.set(-0.35, 0, isHope ? -0.3 : -0.25);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(isHope ? 0.19 : 0.2, 24, 24), skinMat);
+        head.position.y = yHead;
+
+        // Hair (kept distinct per companion)
+        if (isHope) {
+          const hair = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: '#221b29', roughness: 0.8 }));
+          hair.position.set(0, 1.64, -0.02);
+          hair.rotation.x = -0.3;
+          g.add(hair);
+        } else {
+          const hairMat = new THREE.MeshStandardMaterial({ color: '#f05a7e', roughness: 0.75 });
+          [[-0.08, 1.92, 0], [0.07, 1.93, 0.02], [0, 1.95, -0.06], [-0.14, 1.84, -0.04], [0.14, 1.84, -0.04]].forEach(([x, y, z]) => {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), hairMat);
+            puff.position.set(x, y, z);
+            g.add(puff);
+          });
+        }
+
+        // Dress style sub-groups
+        const jacketGroup = new THREE.Group();
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(rBot + 0.015, 0.024, 8, 28), accentMat);
+        strap.position.y = yTorso;
+        strap.rotation.set(0.35, 0.2, 0.65);
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.04), accentMat);
+        pocket.position.set(0.1, yTorso + 0.06, rTop);
+        jacketGroup.add(strap, pocket);
+
+        const hoodieGroup = new THREE.Group();
+        const hoodCollar = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.07, 14, 28), torsoMat);
+        hoodCollar.position.set(0, yTorso + torsoH * 0.48, -0.06);
+        hoodCollar.rotation.set(0.45, 0, 0);
+        const frontPocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), accentMat);
+        frontPocket.position.set(0, yTorso - 0.12, rBot - 0.01);
+        const cordL = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.14, 8), whiteMat);
+        cordL.position.set(-0.055, yTorso + 0.14, rTop + 0.01);
+        const cordR = cordL.clone();
+        cordR.position.x = 0.055;
+        hoodieGroup.add(hoodCollar, frontPocket, cordL, cordR);
+
+        const suitGroup = new THREE.Group();
+        const shirtBib = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.02, 0.28, 12), whiteMat);
+        shirtBib.position.set(0, yTorso + 0.12, rTop - 0.04);
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.24, 0.03), accentMat);
+        tie.position.set(0, yTorso + 0.08, rTop + 0.01);
+        const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.03), torsoMat);
+        lapelL.position.set(-0.075, yTorso + 0.11, rTop);
+        lapelL.rotation.z = -0.22;
+        const lapelR = lapelL.clone();
+        lapelR.position.x = 0.075;
+        lapelR.rotation.z = 0.22;
+        suitGroup.add(shirtBib, tie, lapelL, lapelR);
+
+        const kurtaGroup = new THREE.Group();
+        const kurtaSkirt = new THREE.Mesh(new THREE.CylinderGeometry(rBot, rBot + 0.035, 0.26, 20), torsoMat);
+        kurtaSkirt.position.y = yTorso - torsoH * 0.52;
+        const stole = new THREE.Mesh(new THREE.TorusGeometry(rBot + 0.025, 0.028, 10, 28), accentMat);
+        stole.position.y = yTorso + 0.02;
+        stole.rotation.set(0.28, 0.15, -0.58);
+        kurtaGroup.add(kurtaSkirt, stole);
+
+        // Accessories: Shades & Street Cap
+        const shades = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.072, 0.08), new THREE.MeshStandardMaterial({ color: '#111318', roughness: 0.18, metalness: 0.6 }));
+        shades.position.set(0, yHead, isHope ? 0.16 : 0.17);
+
+        const capGroup = new THREE.Group();
+        const capDome = new THREE.Mesh(new THREE.SphereGeometry(isHope ? 0.205 : 0.215, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), accentMat);
+        capDome.position.set(0, yHead + 0.04, 0);
+        const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.025, 16, 1, false, -0.9, 1.8), accentMat);
+        capBrim.position.set(0, yHead + 0.055, 0.13);
+        capBrim.rotation.x = 0.15;
+        capGroup.add(capDome, capBrim);
+
+        g.add(legs, torso, sleeveL, sleeveR, head, jacketGroup, hoodieGroup, suitGroup, kurtaGroup, shades, capGroup);
+        figParts[index] = {
+          torsoMat, sleeveMat, legsMat, accentMat, rimMat,
+          jacketGroup, hoodieGroup, suitGroup, kurtaGroup, shades, capGroup,
+        };
+        applyOutfitTo3D(index);
+        return g;
+      }
+
+      function applyOutfitTo3D(idx) {
+        const p = figParts[idx];
+        const cfg = state.outfits[idx];
+        if (!p || !cfg) return;
+        p.torsoMat.color.set(cfg.top);
+        p.sleeveMat.color.set(cfg.sleeve || cfg.top);
+        p.legsMat.color.set(cfg.bottom);
+        p.accentMat.color.set(cfg.accent);
+        p.rimMat.color.set(cfg.accent);
+        p.rimMat.emissive.set(cfg.accent);
+        p.rimMat.emissiveIntensity = cfg.preset === 'cyber' ? 0.65 : 0.16;
+
+        p.jacketGroup.visible = cfg.style === 'jacket';
+        p.hoodieGroup.visible = cfg.style === 'hoodie';
+        p.suitGroup.visible = cfg.style === 'suit';
+        p.kurtaGroup.visible = cfg.style === 'kurta';
+        p.shades.visible = Boolean(cfg.shades);
+        p.capGroup.visible = Boolean(cfg.cap);
+      }
+
+      function getSlots() {
+        return { center: state.centerIdx, other: state.centerIdx === 0 ? 1 : 0 };
+      }
+
+      function getSlotRect(slotRole) {
+        const isPhone = state.W <= 820;
+        const E = state.expand;
+        const W = state.W;
+        const H = state.H;
+        const u = state.u;
+        const { center, other } = getSlots();
+
+        if (slotRole === 'center') {
+          const baseY = (isPhone ? 0.49 + 0.25 * E : 0.69 + 0.155 * E) * H;
+          const figH = (isPhone ? 0.30 + 0.20 * E : 0.42 + 0.27 * E) * H * FIGURES[center].heightFactor;
+          return { cx: W / 2, bottom: baseY, h: figH };
+        }
+        const cardOffset = isPhone ? 0.345 * W : Math.min(26.5 * u, 0.28 * W);
+        const cardCenterY = isPhone ? 0.20 * H + 10.5 * u : 0.523 * H;
+        const cardH = isPhone ? 20 * u : 23.6 * u;
+        const slideOut = E * 0.62 * W;
+        return {
+          cx: W / 2 - cardOffset - slideOut,
+          bottom: cardCenterY + cardH * 0.43,
+          h: cardH * 0.82 * FIGURES[other].heightFactor,
+        };
+      }
+
+      function computeLayout() {
+        state.W = window.innerWidth;
+        state.H = window.innerHeight;
+        const W = state.W;
+        const H = state.H;
+        const isPhone = W <= 820;
+        const u = isPhone ? 0.92 * (H / 100) : Math.min(H / 100, W / 140);
+        state.u = u;
+
+        if (roomRenderer && figRenderer) {
+          roomRenderer.setSize(W, H, false);
+          figRenderer.setSize(W, H, false);
+          roomCam.aspect = W / H;
+          roomCam.updateProjectionMatrix();
+        }
+
+        const E = state.expand;
+        const fig = FIGURES[state.centerIdx];
+        const baseY = (isPhone ? 0.49 + 0.25 * E : 0.69 + 0.155 * E) * H;
+        const figH = (isPhone ? 0.30 + 0.20 * E : 0.42 + 0.27 * E) * H * fig.heightFactor;
+        const figW = figH * (9 / 16);
+
+        hitArea.style.left = `${W / 2}px`;
+        hitArea.style.top = `${baseY}px`;
+        hitArea.style.width = `${Math.max(120, figW * 1.4)}px`;
+        hitArea.style.height = `${figH}px`;
+
+        const rx = Math.max(0.62 * figW, 0.26 * figH);
+        const ry = rx * 0.2;
+        const cy = baseY - figH * 0.04;
+        const cx = W / 2;
+
+        contactShadow.style.left = `${cx}px`;
+        contactShadow.style.top = `${baseY - figH * 0.055}px`;
+        contactShadow.style.width = `${rx * 1.72}px`;
+        contactShadow.style.height = `${ry * 1.8}px`;
+
+        const a0 = Math.PI / 2 - 1.25;
+        const a1 = Math.PI / 2 + 1.25;
+        const x0 = cx + rx * Math.cos(a0);
+        const y0 = cy + ry * Math.sin(a0);
+        const x1 = cx + rx * Math.cos(a1);
+        const y1 = cy + ry * Math.sin(a1);
+        arcPath.setAttribute('d', `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`);
+
+        updateArcHandle(cx, cy, rx, ry);
+
+        const cardOffset = isPhone ? 0.345 * W : Math.min(26.5 * u, 0.28 * W);
+        const cardCenterY = isPhone ? 0.20 * H + 10.5 * u : 0.523 * H;
+        const slideOut = E * 0.62 * W;
+        cardLeft.style.left = `${W / 2 - cardOffset - slideOut}px`;
+        cardLeft.style.top = `${cardCenterY}px`;
+        cardRight.style.left = `${W / 2 + cardOffset + slideOut}px`;
+        cardRight.style.top = `${cardCenterY}px`;
+
+        expandPill.style.top = `${(isPhone ? 0.105 : 0.205 - 0.145 * E) * H}px`;
+
+        if (!isPhone) {
+          const baseLeft = Math.max(20, 0.024 * W);
+          leftCol.style.left = `${baseLeft + state.panelOffset.x - E * 55 * u}px`;
+          leftCol.style.top = `${0.5 * H - 19 * u + state.panelOffset.y}px`;
+          portraitBtn.style.top = `${0.53 * H - 13 * u}px`;
+          portraitBtn.style.transform = `translateX(${E * 150}%)`;
+          quoteBubble.style.right = `${2 * u}px`;
+          quoteBubble.style.bottom = `${H - (0.53 * H - 13 * u) + 1.5 * u}px`;
+        } else {
+          leftCol.style.transform = `translateY(${E * 140}%)`;
+          portraitBtn.style.top = `${44 * u}px`;
+          portraitBtn.style.transform = `translateX(${E * 150}%)`;
+          quoteBubble.style.top = `${30 * u}px`;
+        }
+
+        const dockY = isPhone ? H - 4 * u - 5.2 * u : (0.774 + 0.14 * E) * H;
+        dock.style.top = `${dockY}px`;
+        if (isPhone) {
+          dock.style.left = 'auto';
+          dock.style.right = '3vw';
+          dock.style.transform = 'none';
+        } else {
+          dock.style.left = '50%';
+          dock.style.right = 'auto';
+          dock.style.transform = 'translateX(-50%)';
+        }
+
+        dotsWrap.style.top = `${(isPhone ? 58 * u + E * 25 * u : (0.825 + 0.12 * E) * H)}px`;
+        hintEl.style.top = `${isPhone ? 8 * u : 0.878 * H}px`;
+
+        updateMarkers(cx, baseY, figW, figH);
+      }
+
+      function updateArcHandle(cx, cy, rx, ry) {
+        const rot = ((state.rotations[state.centerIdx] % 1) + 1) % 1;
+        const angle = Math.PI / 2 + rot * Math.PI * 2;
+        const hx = cx + rx * Math.cos(angle);
+        const hy = cy + ry * Math.sin(angle);
+        const frontness = (Math.sin(angle) + 1) / 2;
+        const scale = 0.72 + 0.28 * frontness;
+        arcHandle.style.left = `${hx}px`;
+        arcHandle.style.top = `${hy}px`;
+        arcHandle.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        arcHandle.classList.toggle('is-behind', Math.sin(angle) < 0);
+        hitArea.setAttribute('aria-valuenow', String(Math.round(rot * 360)));
+      }
+
+      function updateMarkers(cx, baseY, figW, figH) {
+        const rot = ((state.rotations[state.centerIdx] % 1) + 1) % 1;
+        const distFromFront = Math.min(rot, 1 - rot);
+        const show = state.settings.showMarkers && !state.swapping && distFromFront < 0.08;
+        const fig = FIGURES[state.centerIdx];
+        const topY = baseY - figH;
+        const leftX = cx - figW / 2;
+
+        markerEls.forEach((m, i) => {
+          const data = fig.markers[i];
+          if (!data || !show) {
+            m.classList.remove('is-visible', 'is-open');
+            return;
+          }
+          m.style.left = `${leftX + data.x * figW}px`;
+          m.style.top = `${topY + data.y * figH}px`;
+          m.classList.add('is-visible');
+          m.classList.toggle('is-open', state.openMarker === i);
+        });
+
+        if (!show && state.openMarker !== -1) closeTooltip();
+      }
+
+      function closeTooltip() {
+        state.openMarker = -1;
+        markerEls.forEach((m) => m.classList.remove('is-open'));
+        tooltip.classList.remove('is-open');
+        tooltip.setAttribute('aria-hidden', 'true');
+      }
+
+      function openMarkerTooltip(idx) {
+        if (state.openMarker === idx) {
+          closeTooltip();
+          return;
+        }
+        const fig = FIGURES[state.centerIdx];
+        const data = fig.markers[idx];
+        const m = markerEls[idx];
+        if (!data || !m) return;
+
+        state.openMarker = idx;
+        markerEls.forEach((el, j) => el.classList.toggle('is-open', j === idx));
+        document.getElementById('tt-title').textContent = data.title;
+        document.getElementById('tt-body').textContent = data.note;
+
+        const rect = m.getBoundingClientRect();
+        const isLeftHalf = rect.left < state.W / 2;
+        tooltip.classList.toggle('is-left', !isLeftHalf);
+        tooltip.style.top = `${Math.max(16, Math.min(state.H - 170, rect.top - 30))}px`;
+        if (isLeftHalf) {
+          tooltip.style.left = `${rect.right + 14}px`;
+          tooltip.style.right = 'auto';
+        } else {
+          tooltip.style.left = 'auto';
+          tooltip.style.right = `${state.W - rect.left + 14}px`;
+        }
+        tooltip.classList.add('is-open');
+        tooltip.setAttribute('aria-hidden', 'false');
+
+        document.getElementById('tt-try').onclick = () => {
+          closeTooltip();
+          runBackendQuery(data.prompt, Boolean(data.outage));
+        };
+      }
+
+      markerEls.forEach((m, i) => {
+        m.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openMarkerTooltip(i);
+        });
+      });
+
+      const OUTFIT_PRESETS = {
+        street: {
+          0: { preset: 'street', style: 'jacket', top: '#f6ead8', sleeve: '#2e6bf6', bottom: '#24304a', accent: '#ee9446', shades: true, cap: false },
+          1: { preset: 'street', style: 'jacket', top: '#1a1d26', sleeve: '#222633', bottom: '#1a1e29', accent: '#f05a7e', shades: false, cap: false },
+        },
+        suit: { preset: 'suit', style: 'suit', top: '#1a1d26', sleeve: '#1a1d26', bottom: '#1a1e29', accent: '#d9485c', shades: false, cap: false },
+        hoodie: { preset: 'hoodie', style: 'hoodie', top: '#1f9d6b', sleeve: '#1f9d6b', bottom: '#24304a', accent: '#f6ead8', shades: false, cap: true },
+        kurta: { preset: 'kurta', style: 'kurta', top: '#e67e35', sleeve: '#e67e35', bottom: '#f6efe4', accent: '#f5c451', shades: false, cap: false },
+        cyber: { preset: 'cyber', style: 'jacket', top: '#1a1d26', sleeve: '#1a1d26', bottom: '#1a1e29', accent: '#1f9d6b', shades: true, cap: false },
+      };
+
+      const styleBadge = document.getElementById('outfit-style-badge');
+      const shadesBtn = document.getElementById('toggle-shades');
+      const capBtn = document.getElementById('toggle-cap');
+
+      function syncOutfitUI() {
+        const cfg = state.outfits[state.centerIdx];
+        if (!cfg) return;
+        const styleLabels = { jacket: 'Jacket', hoodie: 'Hoodie', suit: 'Blazer Suit', kurta: 'Kurta' };
+        if (styleBadge) styleBadge.textContent = styleLabels[cfg.style] || cfg.style;
+
+        document.querySelectorAll('#outfit-presets [data-preset]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.preset === cfg.preset);
+        });
+        document.querySelectorAll('#outfit-styles [data-style]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.style === cfg.style);
+        });
+        ['top', 'bottom', 'accent'].forEach((group) => {
+          const val = (cfg[group] || '').toLowerCase();
+          document.querySelectorAll(`[data-swatch-group="${group}"] .swatch`).forEach((sw) => {
+            sw.classList.toggle('is-active', (sw.dataset.color || '').toLowerCase() === val);
+          });
+        });
+        if (shadesBtn) {
+          shadesBtn.classList.toggle('is-active', Boolean(cfg.shades));
+          shadesBtn.setAttribute('aria-pressed', String(Boolean(cfg.shades)));
+        }
+        if (capBtn) {
+          capBtn.classList.toggle('is-active', Boolean(cfg.cap));
+          capBtn.setAttribute('aria-pressed', String(Boolean(cfg.cap)));
+        }
+      }
+
+      function updateActiveOutfit(patch, spinBoost = 0.28) {
+        const idx = state.centerIdx;
+        state.outfits[idx] = { ...state.outfits[idx], ...patch };
+        applyOutfitTo3D(idx);
+        syncOutfitUI();
+        if (spinBoost) state.velocities[idx] = spinBoost;
+      }
+
+      document.querySelectorAll('#outfit-presets [data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.preset;
+          const p = OUTFIT_PRESETS[key];
+          if (!p) return;
+          const cfg = key === 'street' ? p[state.centerIdx] : p;
+          updateActiveOutfit({ ...cfg, preset: key }, 0.55);
+        });
+      });
+
+      document.querySelectorAll('#outfit-styles [data-style]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          updateActiveOutfit({ preset: 'custom', style: btn.dataset.style }, 0.45);
+        });
+      });
+
+      ['top', 'bottom', 'accent'].forEach((group) => {
+        document.querySelectorAll(`[data-swatch-group="${group}"] .swatch`).forEach((sw) => {
+          sw.addEventListener('click', () => {
+            const col = sw.dataset.color;
+            const patch = { preset: 'custom', [group]: col };
+            if (group === 'top') patch.sleeve = col;
+            updateActiveOutfit(patch, 0.22);
+          });
+        });
+      });
+
+      shadesBtn?.addEventListener('click', () => {
+        updateActiveOutfit({ shades: !state.outfits[state.centerIdx].shades }, 0.18);
+      });
+      capBtn?.addEventListener('click', () => {
+        updateActiveOutfit({ cap: !state.outfits[state.centerIdx].cap }, 0.18);
+      });
+      document.getElementById('outfit-random')?.addEventListener('click', () => {
+        const styles = ['jacket', 'hoodie', 'suit', 'kurta'];
+        const tops = ['#f6ead8', '#1a1d26', '#2e6bf6', '#1f9d6b', '#e67e35', '#d9485c'];
+        const bots = ['#24304a', '#1a1e29', '#f6efe4', '#4a6b8c', '#42332d'];
+        const accs = ['#ee9446', '#1f9d6b', '#456ec7', '#f05a7e', '#f5c451'];
+        const top = tops[Math.floor(Math.random() * tops.length)];
+        updateActiveOutfit({
+          preset: 'custom',
+          style: styles[Math.floor(Math.random() * styles.length)],
+          top,
+          sleeve: top,
+          bottom: bots[Math.floor(Math.random() * bots.length)],
+          accent: accs[Math.floor(Math.random() * accs.length)],
+          shades: Math.random() > 0.45,
+          cap: Math.random() > 0.5,
+        }, 0.65);
+      });
+      document.getElementById('outfit-reset')?.addEventListener('click', () => {
+        updateActiveOutfit({ ...OUTFIT_PRESETS.street[state.centerIdx] }, -0.5);
+      });
+
+      function updateTextUI(animate = false) {
+        const fig = FIGURES[state.centerIdx];
+        const { other } = getSlots();
+        cardLeftLabel.textContent = FIGURES[other].title;
+
+        document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('is-active', i === state.centerIdx));
+        const saved = state.savedSet.has(fig.id);
+        savePill.classList.toggle('is-saved', saved);
+        savePill.textContent = saved ? 'In my gallery ✓' : 'Add to my gallery';
+        syncOutfitUI();
+
+        if (animate && !prefersReduced) {
+          workTitle.classList.add('is-entering');
+          workMeta.classList.add('is-entering');
+          workTitle.textContent = fig.title;
+          workMeta.textContent = 'Outfit Studio · Customize Dress';
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              workTitle.classList.remove('is-entering');
+              setTimeout(() => workMeta.classList.remove('is-entering'), 50);
+            });
+          });
+        } else {
+          workTitle.textContent = fig.title;
+          workMeta.textContent = 'Outfit Studio · Customize Dress';
+        }
+      }
+
+      function swapTo(nextIdx) {
+        if (nextIdx === state.centerIdx || state.swapping || nextIdx < 0 || nextIdx >= FIGURES.length) return;
+        dismissHint();
+        closeTooltip();
+        const prevIdx = state.centerIdx;
+        const fromRect = getSlotRect('other');
+        const centerRect = getSlotRect('center');
+
+        state.swapping = true;
+        state.centerIdx = nextIdx;
+        state.velocities[nextIdx] = 0;
+        state.velocities[prevIdx] = 0;
+
+        if (prefersReduced) {
+          state.rotations[nextIdx] = 0.06;
+          state.rotations[prevIdx] = -0.06;
+          state.swapping = false;
+        } else {
+          state.rotTweens[nextIdx] = { start: state.rotations[nextIdx], end: Math.round(state.rotations[nextIdx]) + 1.06, t: 0, dur: 0.92 };
+          state.rotTweens[prevIdx] = { start: state.rotations[prevIdx], end: Math.round(state.rotations[prevIdx]) - 0.06, t: 0, dur: 0.78 };
+          state.swapAnim = {
+            incomingIdx: nextIdx,
+            outgoingIdx: prevIdx,
+            fromRect,
+            centerRect,
+            t: 0,
+            dur: 0.92,
+          };
+        }
+
+        updateTextUI(true);
+        computeLayout();
+      }
+
+      function dismissHint() {
+        hintEl.classList.add('is-hidden');
+        state.idleTime = 0;
+      }
+
+      setTimeout(() => hintEl.classList.add('is-hidden'), 7000);
+
+      function startDrag(kind, clientX, e) {
+        dismissHint();
+        closeTooltip();
+        state.dragging = true;
+        state.dragKind = kind;
+        state.lastX = clientX;
+        state.lastMoveTs = performance.now();
+        state.velocities[state.centerIdx] = 0;
+        stage.classList.add('is-dragging');
+        if (e.target.setPointerCapture) {
+          try { e.target.setPointerCapture(e.pointerId); } catch {}
+        }
+      }
+
+      hitArea.addEventListener('pointerdown', (e) => startDrag('statue', e.clientX, e));
+      arcHandle.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        startDrag('handle', e.clientX, e);
+      });
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target === stage || e.target === roomCanvas) {
+          startDrag('statue', e.clientX, e);
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (state.settings.parallax && e.pointerType !== 'touch') {
+          state.tmx = (e.clientX / state.W) * 2 - 1;
+          state.tmy = (e.clientY / state.H) * 2 - 1;
+        }
+        if (!state.dragging) return;
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - state.lastMoveTs) / 1000);
+        if (state.dragKind === 'statue') {
+          const dx = e.clientX - state.lastX;
+          const fullTurnPx = Math.max(300, 0.4 * state.H);
+          const dRot = dx / fullTurnPx;
+          state.rotations[state.centerIdx] += dRot;
+          state.velocities[state.centerIdx] = Math.max(-2.2, Math.min(2.2, dRot / dt));
+        } else if (state.dragKind === 'handle') {
+          const cx = state.W / 2;
+          const isPhone = state.W <= 820;
+          const baseY = (isPhone ? 0.49 : 0.69) * state.H;
+          const cy = baseY - 0.02 * state.H;
+          const angle = Math.atan2((e.clientY - cy) * 5, e.clientX - cx);
+          const targetRot = (((angle - Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1;
+          const cur = ((state.rotations[state.centerIdx] % 1) + 1) % 1;
+          let diff = targetRot - cur;
+          if (diff > 0.5) diff -= 1;
+          if (diff < -0.5) diff += 1;
+          state.rotations[state.centerIdx] += diff;
+        }
+        state.lastX = e.clientX;
+        state.lastMoveTs = now;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!state.dragging) return;
+        if (performance.now() - state.lastMoveTs > 90) state.velocities[state.centerIdx] = 0;
+        state.dragging = false;
+        state.dragKind = null;
+        stage.classList.remove('is-dragging');
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        if (e.target.closest('.popover, .panel')) return;
+        e.preventDefault();
+        dismissHint();
+        state.rotations[state.centerIdx] += (e.deltaY + e.deltaX) / 1400;
+      }, { passive: false });
+
+      // Left card swaps Hope & Josh; Right card opens the Windows 11 Taskies Preview!
+      cardLeft.addEventListener('pointerenter', () => { state.hoverCard = getSlots().other; });
+      cardLeft.addEventListener('pointerleave', () => { state.hoverCard = -1; });
+      cardLeft.addEventListener('click', () => swapTo(getSlots().other));
+
+      cardRight.addEventListener('click', () => {
+        window.location.href = '/';
+      });
+
+      document.querySelectorAll('.dot').forEach((d) => {
+        d.addEventListener('click', () => swapTo(Number(d.dataset.idx)));
+      });
+      document.getElementById('btn-prev').addEventListener('click', () => swapTo(getSlots().other));
+
+      function toggleExpand(force) {
+        dismissHint();
+        closeTooltip();
+        const next = typeof force === 'boolean' ? force : state.targetExpand === 0;
+        state.targetExpand = next ? 1 : 0;
+        expandLabel.textContent = next ? 'Close View' : 'Expand View';
+      }
+      expandPill.addEventListener('click', () => toggleExpand());
+
+      savePill.addEventListener('click', () => {
+        const id = FIGURES[state.centerIdx].id;
+        if (state.savedSet.has(id)) state.savedSet.delete(id);
+        else state.savedSet.add(id);
+        dockBadge.textContent = String(state.savedSet.size);
+        dockBadge.classList.toggle('is-visible', state.savedSet.size > 0);
+        updateTextUI(false);
+      });
+
+      // Panel drag & menu
+      let panelDrag = null;
+      document.getElementById('panel-drag').addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || state.W <= 820) return;
+        panelDrag = { sx: e.clientX, sy: e.clientY, ox: state.panelOffset.x, oy: state.panelOffset.y };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!panelDrag) return;
+        state.panelOffset.x = Math.max(-0.02 * state.W, Math.min(0.55 * state.W, panelDrag.ox + (e.clientX - panelDrag.sx)));
+        state.panelOffset.y = Math.max(-0.28 * state.H, Math.min(0.28 * state.H, panelDrag.oy + (e.clientY - panelDrag.sy)));
+        computeLayout();
+      });
+      window.addEventListener('pointerup', () => { panelDrag = null; });
+
+      btnMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = panelMenu.classList.toggle('is-open');
+        btnMore.setAttribute('aria-expanded', String(open));
+      });
+
+      document.getElementById('menu-front').addEventListener('click', () => {
+        panelMenu.classList.remove('is-open');
+        state.rotations[state.centerIdx] = Math.round(state.rotations[state.centerIdx]);
+        state.velocities[state.centerIdx] = 0;
+      });
+      document.getElementById('menu-spin').addEventListener('click', () => {
+        panelMenu.classList.remove('is-open');
+        state.velocities[state.centerIdx] = 0.85;
+      });
+      document.getElementById('menu-fold').addEventListener('click', () => {
+        panelMenu.classList.remove('is-open');
+        const folded = panelBody.classList.toggle('is-folded');
+        document.getElementById('menu-fold').textContent = folded ? 'Unfold panel' : 'Fold panel';
+      });
+      document.getElementById('menu-listen').addEventListener('click', () => {
+        panelMenu.classList.remove('is-open');
+        if (!('speechSynthesis' in window)) return;
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+          document.getElementById('menu-listen').textContent = 'Listen to guide';
+          return;
+        }
+        const fig = FIGURES[state.centerIdx];
+        const utter = new SpeechSynthesisUtterance(`${fig.title}. ${fig.meta}`);
+        utter.rate = 0.96;
+        utter.onend = () => { document.getElementById('menu-listen').textContent = 'Listen to guide'; };
+        document.getElementById('menu-listen').textContent = 'Stop guide';
+        window.speechSynthesis.speak(utter);
+      });
+
+      portraitBtn.addEventListener('click', () => {
+        state.quoteIdx = (state.quoteIdx + 1) % QUOTES.length;
+        quoteText.textContent = `“${QUOTES[state.quoteIdx]}”`;
+        quoteBubble.classList.add('is-open');
+        clearTimeout(state.quoteTimer);
+        state.quoteTimer = setTimeout(() => quoteBubble.classList.remove('is-open'), 5200);
+      });
+
+      async function runBackendQuery(query, forceBackup = state.settings.backupMode) {
+        if (!query || !query.trim()) return;
+        state.velocities[state.centerIdx] = 0.6;
+        if (state.openPop === 'search') {
+          const popAns = document.getElementById('pop-search-reply');
+          if (popAns) {
+            popAns.hidden = false;
+            popAns.textContent = 'Asking Josh & Hope...';
+          }
+        }
+
+        try {
+          const res = await fetch('/agent/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query.trim(), simulate_primary_failure: Boolean(forceBackup) }),
+          });
+          if (!res.ok || !res.body) throw new Error('Server unreachable');
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const blocks = buf.split('\n\n');
+            buf = blocks.pop() || '';
+            for (const b of blocks) {
+              const lines = b.split('\n');
+              let ev = 'message', dl = '';
+              for (const l of lines) {
+                if (l.startsWith('event:')) ev = l.slice(6).trim();
+                else if (l.startsWith('data:')) dl += l.slice(5).trim();
+              }
+              if (dl && ev === 'final_response') {
+                const payload = JSON.parse(dl);
+                const targetIdx = payload.character === 'hope' ? 0 : 1;
+                if (targetIdx !== state.centerIdx) swapTo(targetIdx);
+                if (state.openPop === 'search') {
+                  const popAns = document.getElementById('pop-search-reply');
+                  if (popAns) {
+                    popAns.hidden = false;
+                    popAns.textContent = payload.reply;
+                  }
+                } else {
+                  quoteText.textContent = `${payload.character === 'hope' ? 'Hope' : 'Josh'}: ${payload.reply}`;
+                  quoteBubble.classList.add('is-open');
+                  clearTimeout(state.quoteTimer);
+                  state.quoteTimer = setTimeout(() => quoteBubble.classList.remove('is-open'), 5600);
+                }
+              }
+            }
+          }
+        } catch {
+          const msg = 'Start node server.js to run live Gemini & Swiggy/Zomato routing.';
+          if (state.openPop === 'search') {
+            const popAns = document.getElementById('pop-search-reply');
+            if (popAns) {
+              popAns.hidden = false;
+              popAns.textContent = msg;
+            }
+          } else {
+            quoteText.textContent = msg;
+            quoteBubble.classList.add('is-open');
+            clearTimeout(state.quoteTimer);
+            state.quoteTimer = setTimeout(() => quoteBubble.classList.remove('is-open'), 4200);
+          }
+        }
+      }
+
+      // Live Swiggy vs Zomato line on the right Taskies Preview card
+      fetch('/api/restaurants?dish=chicken%20biryani')
+        .then((r) => r.json())
+        .then((d) => {
+          const w = d.comparison?.winner;
+          if (w) {
+            document.getElementById('preview-deal-line').textContent =
+              `${w.restaurant.split(' ').slice(0, 2).join(' ')} · Save ₹${w.savings_vs_other_app}`;
+          }
+        })
+        .catch(() => {});
+
+      function closePopover() {
+        state.openPop = null;
+        popover.classList.remove('is-open');
+        popover.setAttribute('aria-hidden', 'true');
+        document.querySelectorAll('.dock-btn').forEach((b) => b.classList.remove('is-active'));
+        document.getElementById('dock-home').classList.add('is-active');
+      }
+
+      async function openPopover(kind, btn) {
+        if (state.openPop === kind) {
+          closePopover();
+          return;
+        }
+        state.openPop = kind;
+        document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+
+        if (kind === 'search') {
+          popover.innerHTML = `
+            <h4>Ask or Search</h4>
+            <form id="pop-ask-form"><input class="pop-search" id="pop-search-input" type="text" placeholder="Ask anything or compare Swiggy & Zomato..."></form>
+            <div class="panel-reply" id="pop-search-reply" hidden style="margin-bottom:8px;"></div>
+            <div id="pop-search-rows"></div>
+          `;
+          const renderRows = (q = '') => {
+            const rowsWrap = document.getElementById('pop-search-rows');
+            const matches = FIGURES.filter((f) => `${f.title} ${f.meta}`.toLowerCase().includes(q.toLowerCase()));
+            rowsWrap.innerHTML = matches.length
+              ? matches.map((f) => `<button class="pop-row" type="button" data-jump="${f.id}"><div><strong>${f.title}</strong><small>${f.meta}</small></div><span>View</span></button>`).join('')
+              : '<p style="font-size:0.9em;color:var(--soft);margin:0;">Press Enter to ask Josh & Hope live.</p>';
+            rowsWrap.querySelectorAll('[data-jump]').forEach((r) => {
+              r.addEventListener('click', () => {
+                swapTo(FIGURES.findIndex((f) => f.id === r.dataset.jump));
+                closePopover();
+              });
+            });
+          };
+          renderRows('');
+          const inp = document.getElementById('pop-search-input');
+          inp.addEventListener('input', () => renderRows(inp.value));
+          document.getElementById('pop-ask-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            runBackendQuery(inp.value);
+          });
+          setTimeout(() => inp.focus(), 50);
+        } else if (kind === 'gallery') {
+          const savedList = Array.from(state.savedSet).map((id) => FIGURES.find((f) => f.id === id)).filter(Boolean);
+          popover.innerHTML = `
+            <h4>Swiggy vs. Zomato &amp; Saved</h4>
+            <div id="pop-deals-list" style="margin-bottom:10px;"><small>Loading live deals...</small></div>
+            ${savedList.length
+              ? savedList.map((f) => `<button class="pop-row" type="button" data-jump="${f.id}"><div><strong>${f.title}</strong><small>Saved companion</small></div><span>Open</span></button>`).join('')
+              : '<p style="font-size:0.85em;color:var(--soft);margin:0;">No saved companions yet.</p>'
+            }
+          `;
+          popover.querySelectorAll('[data-jump]').forEach((r) => {
+            r.addEventListener('click', () => {
+              swapTo(FIGURES.findIndex((f) => f.id === r.dataset.jump));
+              closePopover();
+            });
+          });
+          try {
+            const res = await fetch('/api/restaurants?dish=chicken%20biryani');
+            const data = await res.json();
+            const rows = (data.comparison?.all_evaluated || []).slice(0, 3);
+            document.getElementById('pop-deals-list').innerHTML = rows.map((r) => `
+              <div class="pop-row" style="cursor:default;">
+                <div><strong>${r.restaurant}</strong><small>${r.item} · Swiggy ₹${r.swiggy_total} vs Zomato ₹${r.zomato_total}</small></div>
+                <strong>${r.best_platform.toUpperCase()}</strong>
+              </div>
+            `).join('');
+          } catch {}
+        } else if (kind === 'settings') {
+          popover.innerHTML = `
+            <h4>Your visit</h4>
+            <div class="switch-row"><span>Turn slowly when idle</span><button class="switch ${state.settings.idleTurn ? 'is-on' : ''}" id="sw-idle" type="button"></button></div>
+            <div class="switch-row"><span>Detail markers</span><button class="switch ${state.settings.showMarkers ? 'is-on' : ''}" id="sw-markers" type="button"></button></div>
+            <div class="switch-row"><span>Follow the pointer</span><button class="switch ${state.settings.parallax ? 'is-on' : ''}" id="sw-parallax" type="button"></button></div>
+            <div class="switch-row"><span>Backup AI mode</span><button class="switch ${state.settings.backupMode ? 'is-on' : ''}" id="sw-backup" type="button"></button></div>
+            <div class="range-row"><label for="glass-range">Glass</label><input id="glass-range" type="range" min="0.15" max="0.85" step="0.02" value="${state.settings.glass}"></div>
+          `;
+          const bindSw = (id, key) => {
+            document.getElementById(id).addEventListener('click', (e) => {
+              state.settings[key] = !state.settings[key];
+              e.currentTarget.classList.toggle('is-on', state.settings[key]);
+              computeLayout();
+            });
+          };
+          bindSw('sw-idle', 'idleTurn');
+          bindSw('sw-markers', 'showMarkers');
+          bindSw('sw-parallax', 'parallax');
+          bindSw('sw-backup', 'backupMode');
+          document.getElementById('glass-range').addEventListener('input', (e) => {
+            state.settings.glass = Number(e.target.value);
+            document.documentElement.style.setProperty('--g', String(state.settings.glass));
+          });
+        }
+
+        popover.classList.add('is-open');
+        popover.setAttribute('aria-hidden', 'false');
+      }
+
+      document.getElementById('dock-home').addEventListener('click', () => {
+        closePopover();
+        closeTooltip();
+        panelMenu.classList.remove('is-open');
+        toggleExpand(false);
+        panelBody.classList.remove('is-folded');
+        state.panelOffset = { x: 0, y: 0 };
+        state.rotations[0] = 0.06;
+        state.rotations[1] = -0.06;
+        swapTo(0);
+        computeLayout();
+      });
+      document.getElementById('dock-search').addEventListener('click', (e) => { e.stopPropagation(); openPopover('search', e.currentTarget); });
+      document.getElementById('dock-gallery').addEventListener('click', (e) => { e.stopPropagation(); openPopover('gallery', e.currentTarget); });
+      document.getElementById('dock-settings').addEventListener('click', (e) => { e.stopPropagation(); openPopover('settings', e.currentTarget); });
+
+      document.addEventListener('click', (e) => {
+        if (!panelMenu.contains(e.target) && !btnMore.contains(e.target)) panelMenu.classList.remove('is-open');
+        if (state.openPop && !popover.contains(e.target) && !dock.contains(e.target)) closePopover();
+        if (state.openMarker !== -1 && !tooltip.contains(e.target) && !e.target.closest('.marker')) closeTooltip();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+          if (e.key === 'Escape') { closePopover(); document.activeElement.blur(); }
+          return;
+        }
+        if (e.key === 'ArrowLeft') state.velocities[state.centerIdx] = -0.55;
+        else if (e.key === 'ArrowRight') state.velocities[state.centerIdx] = 0.55;
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') swapTo(getSlots().other);
+        else if (e.key === '1') swapTo(0);
+        else if (e.key === '2') swapTo(1);
+        else if (e.key.toLowerCase() === 'e') toggleExpand();
+        else if (e.key.toLowerCase() === 'f') { state.rotations[state.centerIdx] = Math.round(state.rotations[state.centerIdx]); }
+        else if (e.key === 'Escape') { closePopover(); closeTooltip(); panelMenu.classList.remove('is-open'); toggleExpand(false); }
+      });
+
+      window.addEventListener('resize', computeLayout);
+
+      // Single requestAnimationFrame render loop
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const pf = 1 - Math.exp(-5 * dt);
+        state.mx += (state.tmx - state.mx) * pf;
+        state.my += (state.tmy - state.my) * pf;
+        document.documentElement.style.setProperty('--mx', state.mx.toFixed(4));
+        document.documentElement.style.setProperty('--my', state.my.toFixed(4));
+
+        if (Math.abs(state.targetExpand - state.expand) > 0.001) {
+          state.expand += (state.targetExpand - state.expand) * Math.min(1, dt * 4.8);
+          if (Math.abs(state.targetExpand - state.expand) <= 0.002) state.expand = state.targetExpand;
+          document.documentElement.style.setProperty('--e', state.expand.toFixed(4));
+          computeLayout();
+        }
+
+        const easeSwap = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        if (state.swapAnim) {
+          state.swapAnim.t = Math.min(1, state.swapAnim.t + dt / state.swapAnim.dur);
+          if (state.swapAnim.t >= 1) {
+            state.swapAnim = null;
+            state.swapping = false;
+            computeLayout();
+          }
+        }
+
+        if (!state.dragging) {
+          state.idleTime += dt;
+          for (let i = 0; i < 2; i++) {
+            const tw = state.rotTweens[i];
+            if (tw) {
+              tw.t = Math.min(1, tw.t + dt / tw.dur);
+              state.rotations[i] = tw.start + (tw.end - tw.start) * easeSwap(tw.t);
+              if (tw.t >= 1) state.rotTweens[i] = null;
+            } else if (Math.abs(state.velocities[i]) > 0.001) {
+              state.rotations[i] += state.velocities[i] * dt;
+              state.velocities[i] *= Math.exp(-2.6 * dt);
+            } else if (i === state.centerIdx && state.settings.idleTurn && !prefersReduced && state.openMarker === -1 && state.idleTime > 6) {
+              state.rotations[i] += 0.04 * dt;
+            } else if (i === state.hoverCard && !prefersReduced) {
+              state.rotations[i] += 0.22 * dt;
+            }
+          }
+        }
+
+        const isPhone = state.W <= 820;
+        const E = state.expand;
+        const fig = FIGURES[state.centerIdx];
+        const baseY = (isPhone ? 0.49 + 0.25 * E : 0.69 + 0.155 * E) * state.H;
+        const figH = (isPhone ? 0.30 + 0.20 * E : 0.42 + 0.27 * E) * state.H * fig.heightFactor;
+        const figW = figH * (9 / 16);
+        const rx = Math.max(0.62 * figW, 0.26 * figH);
+        updateArcHandle(state.W / 2, baseY - figH * 0.04, rx, rx * 0.2);
+        updateMarkers(state.W / 2, baseY, figW, figH);
+
+        // Render Room on #room-canvas
+        if (roomRenderer) {
+          roomCam.position.set(state.mx * 0.28, 1.55 - state.my * 0.12 - E * 0.25, 7.6 - E * 3.25);
+          roomCam.lookAt(state.mx * 0.12, 1.35, -2.5);
+          if (benchMesh) benchMesh.position.y = -E * 1.4;
+          roomRenderer.render(roomScene, roomCam);
+        }
+
+        // Render Crisp 3D Companions on #figures-canvas (ABOVE .side-card glass!)
+        if (figRenderer) {
+          const W = state.W;
+          const H = state.H;
+          figRenderer.setScissorTest(false);
+          figRenderer.clear();
+          figRenderer.setScissorTest(true);
+
+          const drawFigureViewport = (idx, cx, bottomY, heightPx) => {
+            const widthPx = heightPx * (9 / 16);
+            const x = Math.round(cx - widthPx / 2);
+            const y = Math.round(H - bottomY);
+            const w = Math.max(10, Math.round(widthPx));
+            const h = Math.max(10, Math.round(heightPx));
+
+            figGroups[idx].rotation.y = state.rotations[idx] * Math.PI * 2;
+            figRenderer.clearDepth();
+            figRenderer.setViewport(x, y, w, h);
+            figRenderer.setScissor(x, y, w, h);
+            figRenderer.render(figScenes[idx], figCams[idx]);
+          };
+
+          const { center, other } = getSlots();
+          const otherRect = getSlotRect('other');
+          const centerRect = getSlotRect('center');
+          const lerpRect = (a, b, p) => ({
+            cx: a.cx + (b.cx - a.cx) * p,
+            bottom: a.bottom + (b.bottom - a.bottom) * p,
+            h: a.h + (b.h - a.h) * p,
+          });
+          const sw = state.swapAnim;
+          const swP = sw ? easeSwap(sw.t) : 1;
+
+          // Left glass card companion
+          if (E < 0.98) {
+            if (sw && other === sw.outgoingIdx) {
+              const r = lerpRect(centerRect, otherRect, swP);
+              drawFigureViewport(other, r.cx, r.bottom, r.h);
+            } else {
+              drawFigureViewport(other, otherRect.cx, otherRect.bottom, otherRect.h);
+            }
+          }
+
+          // Center companion
+          if (sw && center === sw.incomingIdx) {
+            const r = lerpRect(sw.fromRect, centerRect, swP);
+            drawFigureViewport(center, r.cx, r.bottom, r.h);
+          } else {
+            drawFigureViewport(center, centerRect.cx, centerRect.bottom, centerRect.h);
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      init3D();
+      updateTextUI(false);
+      computeLayout();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
