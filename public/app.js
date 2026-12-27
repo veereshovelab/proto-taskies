@@ -209,8 +209,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   if (petHope) {
     const actHope = () => {
-      bounceCompanion('hope', 'Running Swiggy vs. Zomato deal check right now!');
-      triggerPromptFromAnywhere('Compare Swiggy and Zomato for chicken biryani under 300', false);
+      bounceCompanion('hope', 'Comparing grocery, ride & food deals right now!');
+      triggerPromptFromAnywhere('Compare Blinkit and Zepto for milk, bread, eggs and coffee', false);
     };
     petHope.addEventListener('pointerenter', () => { companions[0].paused = true; });
     petHope.addEventListener('pointerleave', () => { if (!petsManuallyPaused) companions[0].paused = false; });
@@ -233,7 +233,7 @@ window.addEventListener('DOMContentLoaded', () => {
     bounceCompanion('josh', 'Hey! I handle fallback routing, PC control, and live voice.');
   });
   document.getElementById('inline-hope')?.addEventListener('click', () => {
-    bounceCompanion('hope', 'Hey! I compare Swiggy & Zomato deals and manage bookings.');
+    bounceCompanion('hope', 'Hey! I compare prices across groceries, rides, flights, food & handle bookings.');
   });
 
   document.getElementById('top-voice-jump')?.addEventListener('click', () => {
@@ -333,8 +333,10 @@ window.addEventListener('DOMContentLoaded', () => {
   const searchAnswerText = document.getElementById('search-answer-text');
 
   const SEARCH_PRESETS = [
-    { label: 'Compare Swiggy & Zomato for chicken biryani under 300', tag: 'Food deal', query: 'Compare Swiggy and Zomato for chicken biryani under 300' },
-    { label: 'Find cheapest veg bowl under 250', tag: 'Zomato wins', query: 'Find cheapest veg bowl under 250' },
+    { label: 'Compare Blinkit vs Zepto for groceries', tag: 'Groceries', query: 'Compare Blinkit and Zepto for milk, bread, eggs and coffee' },
+    { label: 'Compare Uber Go vs Ola Mini to airport', tag: 'Rides', query: 'Compare Uber Go vs Ola Mini to Bengaluru Airport' },
+    { label: 'Compare Bengaluru to Goa flights', tag: 'Flights', query: 'Compare Bengaluru to Goa weekend flights on MakeMyTrip vs Goibibo' },
+    { label: 'Compare Swiggy & Zomato for biryani under 300', tag: 'Food deal', query: 'Compare Swiggy and Zomato for chicken biryani under 300' },
     { label: 'Book a table for 2 at Brookfield Kitchen at 7:30 PM', tag: 'Bookings', query: 'Book a table for 2 at Brookfield Kitchen at 7:30 PM' },
     { label: 'Start a live voice call with Hope in Hindi', tag: 'Voice call', query: 'Start a live voice call with Hope in Hindi' },
     { label: 'Play lo-fi focus beats on Spotify', tag: 'Music', query: 'Play lo-fi focus beats on Spotify' },
@@ -1297,7 +1299,7 @@ window.addEventListener('DOMContentLoaded', () => {
         sCtx.restore();
       }
 
-      // Stage 4: Swiggy vs Zomato Verified Deal Comparison (Right wing + lower band)
+      // Stage 4: Multi-App Deal & Option Comparison (Right wing + lower band)
       const cmpAlpha = smoothstep(0.52, 0.74, p);
       if (cmpAlpha > 0.01) {
         sCtx.save();
@@ -1309,7 +1311,7 @@ window.addEventListener('DOMContentLoaded', () => {
         sCtx.lineTo(946, 344);
         sCtx.stroke();
 
-        // Winning Swiggy card
+        // Winning multi-app card
         roundRectPath(sCtx, 946, 238, 224, 112, 18);
         sCtx.fillStyle = '#f2fbf7';
         sCtx.fill();
@@ -1318,28 +1320,28 @@ window.addEventListener('DOMContentLoaded', () => {
         sCtx.stroke();
         sCtx.fillStyle = '#168c5c';
         sCtx.font = '700 11px "JetBrains Mono", monospace';
-        sCtx.fillText('SWIGGY · BEST DEAL', 964, 264);
+        sCtx.fillText('ZEPTO · BEST CART', 964, 264);
         sCtx.fillStyle = '#111318';
         sCtx.font = '800 28px "Plus Jakarta Sans", sans-serif';
-        sCtx.fillText('₹212', 964, 304);
+        sCtx.fillText('₹485', 964, 304);
         sCtx.fillStyle = '#168c5c';
         sCtx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-        sCtx.fillText('Saves ₹28 vs Zomato', 964, 330);
+        sCtx.fillText('Saves ₹64 vs Blinkit', 964, 330);
 
-        // Runner-up Zomato + Blocked trap
+        // Secondary Rides/Flights card
         roundRectPath(sCtx, 946, 366, 224, 104, 18);
         sCtx.fillStyle = '#ffffff';
         sCtx.fill();
         sCtx.strokeStyle = '#d8dee8';
         sCtx.stroke();
-        sCtx.fillStyle = '#7a8190';
+        sCtx.fillStyle = '#2395b5';
         sCtx.font = '600 11px "JetBrains Mono", monospace';
-        sCtx.fillText('ZOMATO · ₹240', 964, 394);
-        sCtx.fillStyle = '#d97706';
+        sCtx.fillText('UBER ₹418 · OLA ₹472', 964, 394);
+        sCtx.fillStyle = '#e67e35';
         sCtx.font = '600 11px "JetBrains Mono", monospace';
-        sCtx.fillText('2 traps auto-blocked:', 964, 424);
+        sCtx.fillText('Flights & gadgets checked:', 964, 424);
         sCtx.fillStyle = '#7a8190';
-        sCtx.fillText('Closed / 3.4★ skipped', 964, 446);
+        sCtx.fillText('Hidden fees & traps blocked', 964, 446);
 
         // Verified summary ribbon cleanly above bottom headline zone
         roundRectPath(sCtx, 380, 442, 520, 82, 18);
@@ -1349,10 +1351,10 @@ window.addEventListener('DOMContentLoaded', () => {
         sCtx.stroke();
         sCtx.fillStyle = '#1f9d6b';
         sCtx.font = '700 11px "JetBrains Mono", monospace';
-        sCtx.fillText('HOPE · VERIFIED RESULT READY', 402, 468);
+        sCtx.fillText('HOPE · VERIFIED COMPARISON READY', 402, 468);
         sCtx.fillStyle = '#111318';
         sCtx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-        sCtx.fillText('Hyderabadi Chicken Biryani · Brookfield Biryani Pot · ₹212', 402, 498);
+        sCtx.fillText('Groceries ₹485 (Zepto) · Cab ₹418 (Uber) · Biryani ₹212 (Swiggy)', 402, 498);
         sCtx.restore();
       }
 
@@ -1369,7 +1371,7 @@ window.addEventListener('DOMContentLoaded', () => {
       sCtx.fillText('USER REQUEST · ZERO SIGN-UP', 436, 320);
       sCtx.fillStyle = '#111318';
       sCtx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-      sCtx.fillText('“Compare Swiggy & Zomato biryani”', 436, 354);
+      sCtx.fillText('“Compare groceries, rides & flights”', 436, 354);
 
       const pulse = Math.sin(timeMs * 0.006) > 0 ? 1 : 0.2;
       sCtx.globalAlpha = pulse;
@@ -1880,7 +1882,7 @@ window.addEventListener('DOMContentLoaded', () => {
       hCtx.stroke();
       hCtx.setLineDash([]);
 
-      // Stage 1 card outline -> live Swiggy vs Zomato readout
+      // Stage 1 card outline -> live multi-app compare readout
       const card1Alpha = smoothstep(0.15, 0.52, buildP);
       roundRect(hCtx, -212, -125, 204, 148, 16);
       hCtx.fillStyle = `rgba(242, 251, 247, ${card1Alpha.toFixed(3)})`;
@@ -1892,16 +1894,16 @@ window.addEventListener('DOMContentLoaded', () => {
         hCtx.globalAlpha = card1Alpha;
         hCtx.fillStyle = '#1f9d6b';
         hCtx.font = '700 11px "JetBrains Mono", monospace';
-        hCtx.fillText('SWIGGY DEAL CHECK', -194, -96);
+        hCtx.fillText('MULTI-APP COMPARE', -194, -96);
         hCtx.fillStyle = '#111318';
-        hCtx.font = '800 30px "Plus Jakarta Sans", sans-serif';
-        hCtx.fillText('₹212', -194, -56);
+        hCtx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+        hCtx.fillText('Save ₹64', -194, -56);
         hCtx.fillStyle = '#168c5c';
         hCtx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-        hCtx.fillText('Saves ₹28 vs Zomato', -194, -26);
+        hCtx.fillText('Groceries · Rides · Flights', -194, -26);
         hCtx.fillStyle = '#4b5162';
         hCtx.font = '500 11px "JetBrains Mono", monospace';
-        hCtx.fillText('SWIGGY40 · GST verified', -194, 4);
+        hCtx.fillText('Food · Bank deals verified', -194, 4);
         hCtx.restore();
       }
 

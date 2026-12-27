@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taskies 3D — Spatial Companion Gallery by BhAI</title>
-  <meta name="description" content="Explore Taskies in a 3D spatial-glass gallery: turn Hope and Josh 360 degrees by hand, preview Taskies live, and run Swiggy vs Zomato and Gemini queries.">
+  <meta name="description" content="Explore Taskies in a 3D spatial-glass gallery: customize Hope and Josh by hand, preview Taskies live, and compare food, groceries, rides, flights, and gadgets.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1029,11 +1029,11 @@
         </div>
         <div class="preview-rows">
           <div class="preview-item">
-            <strong>Swiggy vs Zomato</strong>
-            <small id="preview-deal-line">Brookfield Biryani · Save ₹28</small>
+            <strong>Cross-App Deals</strong>
+            <small id="preview-deal-line">Food · Groceries · Rides · Flights</small>
           </div>
           <div class="preview-item">
-            <strong>Table Bookings</strong>
+            <strong>Table &amp; Tickets</strong>
             <small>2 guests · 7:30 PM ready</small>
           </div>
           <div class="preview-item">
@@ -1210,7 +1210,7 @@
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
           </svg>
         </button>
-        <button class="dock-btn" id="dock-gallery" type="button" aria-label="Swiggy deals & saved" title="Swiggy vs Zomato & Saved">
+        <button class="dock-btn" id="dock-gallery" type="button" aria-label="Cross-app deals & saved" title="Compare Apps & Saved">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 20h16M6 20V10M12 20V10M18 20V10M3 10l9-6 9 6"/>
           </svg>
@@ -1254,12 +1254,12 @@
         {
           id: 'hope',
           title: 'Hope',
-          meta: 'Swiggy & Zomato · Table Bookings',
+          meta: 'Price Compare · Groceries · Rides · Bookings',
           heightFactor: 0.94,
           markers: [
-            { title: 'Swiggy vs. Zomato', x: 0.45, y: 0.56, note: 'Compares packaging, delivery, platform fees, promo caps, and 5% GST across both apps.', prompt: 'Compare Swiggy and Zomato for chicken biryani under 300' },
-            { title: 'Table Bookings', x: 0.62, y: 0.44, note: 'Reserves restaurant tables and appointment slots with instant confirmation.', prompt: 'Book a table for 2 at Brookfield Kitchen at 7:30 PM' },
-            { title: 'Veg & Budget Deals', x: 0.48, y: 0.22, note: 'Filters closed kitchens and low ratings before picking the lowest checkout total.', prompt: 'Find cheapest veg bowl under 250' },
+            { title: 'Compare Any App', x: 0.45, y: 0.56, note: 'Compares Blinkit vs. Zepto groceries, Uber vs. Ola rides, Swiggy vs. Zomato food, and Amazon vs. Flipkart prices.', prompt: 'Compare Blinkit and Zepto for milk, bread, eggs and coffee' },
+            { title: 'Table & Slots', x: 0.62, y: 0.44, note: 'Reserves restaurant tables, salons, and local appointment slots with instant confirmation.', prompt: 'Book a table for 2 at Brookfield Kitchen at 7:30 PM' },
+            { title: 'Flights & Rides', x: 0.48, y: 0.22, note: 'Checks Uber vs. Ola airport fares and MakeMyTrip vs. Goibibo convenience fees before you book.', prompt: 'Compare Uber Go vs Ola Mini to Bengaluru Airport' },
           ],
         },
         {
@@ -1268,15 +1268,15 @@
           meta: 'Gemini AI · 3s Auto-Backup · PC Control',
           heightFactor: 1.0,
           markers: [
-            { title: '3s Auto-Backup', x: 0.52, y: 0.21, note: 'Switches automatically to backup NLU within 3 seconds if the main AI is busy.', prompt: 'Compare Swiggy and Zomato for chicken biryani under 300', outage: true },
+            { title: '3s Auto-Backup', x: 0.52, y: 0.21, note: 'Switches automatically to backup NLU within 3 seconds if the main AI is busy.', prompt: 'Compare Blinkit and Zepto for milk, bread, eggs and coffee', outage: true },
             { title: 'Laptop & Spotify', x: 0.58, y: 0.47, note: 'Maximizes windows, toggles night light, and controls Spotify playback safely.', prompt: 'Maximize Chrome and turn on night light' },
-            { title: 'Ask Anything', x: 0.42, y: 0.38, note: 'Answers coding, math, and everyday questions directly via Gemini.', prompt: 'Explain how black holes work in 2 simple sentences' },
+            { title: 'Ask Anything', x: 0.42, y: 0.38, note: 'Compares flights, electronics, or answers coding and math questions live.', prompt: 'Compare Bengaluru to Goa weekend flights on MakeMyTrip vs Goibibo' },
           ],
         },
       ];
 
       const QUOTES = [
-        'Compare Swiggy and Zomato totals before you pay an extra ₹70 in hidden fees.',
+        'Compare final totals across food, groceries, rides, and flights before hidden fees add ₹70+.',
         'If the main AI ever stalls at 3 seconds, backup routing keeps Josh & Hope moving.',
         'No sign-up, no clutter: just two companions living cleanly on your Windows taskbar.',
         'Made in Patliputra by BhAI — engineered to turn plain requests into verified actions.',
@@ -2242,7 +2242,7 @@
             }
           }
         } catch {
-          const msg = 'Start node server.js to run live Gemini & Swiggy/Zomato routing.';
+          const msg = 'Start node server.js to run live Gemini & multi-app comparison routing.';
           if (state.openPop === 'search') {
             const popAns = document.getElementById('pop-search-reply');
             if (popAns) {
@@ -2258,14 +2258,14 @@
         }
       }
 
-      // Live Swiggy vs Zomato line on the right Taskies Preview card
+      // Live comparison line on the right Taskies Preview card
       fetch('/api/restaurants?dish=chicken%20biryani')
         .then((r) => r.json())
         .then((d) => {
           const w = d.comparison?.winner;
           if (w) {
             document.getElementById('preview-deal-line').textContent =
-              `${w.restaurant.split(' ').slice(0, 2).join(' ')} · Save ₹${w.savings_vs_other_app}`;
+              `Food (₹${w.savings_vs_other_app} off) · Groceries · Rides`;
           }
         })
         .catch(() => {});
@@ -2288,8 +2288,8 @@
 
         if (kind === 'search') {
           popover.innerHTML = `
-            <h4>Ask or Search</h4>
-            <form id="pop-ask-form"><input class="pop-search" id="pop-search-input" type="text" placeholder="Ask anything or compare Swiggy & Zomato..."></form>
+            <h4>Ask or Compare</h4>
+            <form id="pop-ask-form"><input class="pop-search" id="pop-search-input" type="text" placeholder="Compare groceries, rides, flights, food..."></form>
             <div class="panel-reply" id="pop-search-reply" hidden style="margin-bottom:8px;"></div>
             <div id="pop-search-rows"></div>
           `;
@@ -2317,8 +2317,12 @@
         } else if (kind === 'gallery') {
           const savedList = Array.from(state.savedSet).map((id) => FIGURES.find((f) => f.id === id)).filter(Boolean);
           popover.innerHTML = `
-            <h4>Swiggy vs. Zomato &amp; Saved</h4>
-            <div id="pop-deals-list" style="margin-bottom:10px;"><small>Loading live deals...</small></div>
+            <h4>Live Comparisons &amp; Saved</h4>
+            <div id="pop-deals-list" style="margin-bottom:10px;">
+              <div class="pop-row" style="cursor:default;"><div><strong>Groceries · Zepto vs Blinkit</strong><small>Weekly cart ₹485 vs ₹549</small></div><strong>ZEPTO</strong></div>
+              <div class="pop-row" style="cursor:default;"><div><strong>Rides · Uber vs Ola</strong><small>Airport cab ₹418 vs ₹472</small></div><strong>UBER</strong></div>
+              <div class="pop-row" style="cursor:default;"><div><strong>Flights · Goibibo vs MMT</strong><small>BLR → GOI ₹3,490 vs ₹3,810</small></div><strong>GOIBIBO</strong></div>
+            </div>
             ${savedList.length
               ? savedList.map((f) => `<button class="pop-row" type="button" data-jump="${f.id}"><div><strong>${f.title}</strong><small>Saved companion</small></div><span>Open</span></button>`).join('')
               : '<p style="font-size:0.85em;color:var(--soft);margin:0;">No saved companions yet.</p>'
@@ -2333,13 +2337,18 @@
           try {
             const res = await fetch('/api/restaurants?dish=chicken%20biryani');
             const data = await res.json();
-            const rows = (data.comparison?.all_evaluated || []).slice(0, 3);
-            document.getElementById('pop-deals-list').innerHTML = rows.map((r) => `
-              <div class="pop-row" style="cursor:default;">
-                <div><strong>${r.restaurant}</strong><small>${r.item} · Swiggy ₹${r.swiggy_total} vs Zomato ₹${r.zomato_total}</small></div>
-                <strong>${r.best_platform.toUpperCase()}</strong>
-              </div>
-            `).join('');
+            const w = data.comparison?.winner;
+            if (w) {
+              const list = document.getElementById('pop-deals-list');
+              if (list) {
+                list.insertAdjacentHTML('afterbegin', `
+                  <div class="pop-row" style="cursor:default;">
+                    <div><strong>Food · ${w.restaurant}</strong><small>${w.item} · Swiggy ₹${w.swiggy_total} vs Zomato ₹${w.zomato_total}</small></div>
+                    <strong>${w.best_platform.toUpperCase()}</strong>
+                  </div>
+                `);
+              }
+            }
           } catch {}
         } else if (kind === 'settings') {
           popover.innerHTML = `
