@@ -104,6 +104,61 @@ window.addEventListener('DOMContentLoaded', () => {
     playHeroIntro();
   }
 
+  // Sync customized 3D Dress Studio outfits from localStorage onto SVG Josh & Hope
+  (function applySavedOutfitsToSVGs() {
+    try {
+      const raw = localStorage.getItem('taskies_outfits');
+      if (!raw) return;
+      const outfits = JSON.parse(raw);
+      if (!Array.isArray(outfits) || outfits.length < 2) return;
+      const [hopeCfg, joshCfg] = outfits;
+
+      if (hopeCfg) {
+        if (hopeCfg.top) {
+          document.querySelectorAll('.svg-hope-top-stop').forEach((s) => s.setAttribute('stop-color', hopeCfg.top));
+          document.querySelectorAll('.svg-hope-top-solid').forEach((el) => el.setAttribute('fill', hopeCfg.top));
+        }
+        const sleeveCol = hopeCfg.sleeve || hopeCfg.top;
+        if (sleeveCol) {
+          document.querySelectorAll('.svg-hope-sleeve-stop').forEach((s) => s.setAttribute('stop-color', sleeveCol));
+          document.querySelectorAll('.svg-hope-sleeve-stroke').forEach((el) => el.setAttribute('stroke', sleeveCol));
+        }
+        if (hopeCfg.bottom) {
+          document.querySelectorAll('.svg-hope-bottom').forEach((el) => el.setAttribute('fill', hopeCfg.bottom));
+        }
+        if (hopeCfg.accent) {
+          document.querySelectorAll('.svg-hope-accent, .svg-hope-rim').forEach((el) => el.setAttribute('stroke', hopeCfg.accent));
+        }
+        if (typeof hopeCfg.shades === 'boolean') {
+          document.querySelectorAll('.svg-hope-shades').forEach((el) => {
+            el.style.display = hopeCfg.shades ? '' : 'none';
+          });
+        }
+      }
+
+      if (joshCfg) {
+        if (joshCfg.top) {
+          document.querySelectorAll('.svg-josh-top-stop').forEach((s) => s.setAttribute('stop-color', joshCfg.top));
+          document.querySelectorAll('.svg-josh-top').forEach((el) => el.setAttribute('fill', joshCfg.top));
+        }
+        const jSleeve = joshCfg.sleeve || joshCfg.top;
+        if (jSleeve) {
+          document.querySelectorAll('.svg-josh-sleeve').forEach((el) => el.setAttribute('fill', jSleeve));
+          document.querySelectorAll('.svg-josh-sleeve-stroke').forEach((el) => el.setAttribute('stroke', jSleeve));
+        }
+        if (joshCfg.bottom) {
+          document.querySelectorAll('.svg-josh-bottom').forEach((el) => el.setAttribute('fill', joshCfg.bottom));
+        }
+        if (joshCfg.accent) {
+          document.querySelectorAll('.svg-josh-accent-fill').forEach((el) => el.setAttribute('fill', joshCfg.accent));
+          document.querySelectorAll('.svg-josh-rim').forEach((el) => el.setAttribute('stroke', joshCfg.accent));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  })();
+
   // 1. Scroll Reveals
   if (gsapLib && !prefersReduced) {
     document.querySelectorAll('.reveal-section').forEach((sec) => {

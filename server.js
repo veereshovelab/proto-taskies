@@ -262,7 +262,12 @@ async function handleAgentRun(req, res) {
 }
 
 function serveStatic(reqPath, res) {
-  const safePath = reqPath === '/' ? '/index.html' : reqPath;
+  let safePath = reqPath;
+  if (safePath === '/' || safePath === '/3d' || safePath === '/3d.html') {
+    safePath = '/index.html';
+  } else if (safePath === '/taskies' || safePath === '/preview' || safePath === '/landing') {
+    safePath = '/taskies.html';
+  }
   const resolved = path.normalize(path.join(PUBLIC_DIR, safePath));
   if (!resolved.startsWith(PUBLIC_DIR) || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
